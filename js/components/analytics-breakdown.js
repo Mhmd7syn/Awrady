@@ -44,6 +44,7 @@ function getTaskStatusKey(task) {
  * Returns activeTimes, scheduledDaysCount, effectiveTotalDays, consistencyPct, taskTotalHours, and formattedHours.
  */
 function calculateTaskStatsForDates(task, allDates) {
+    const appData = AppState.getAppData();
     let activeTimes = 0;
     let sumRatio = 0;
     let scheduledDaysCount = 0;
@@ -214,6 +215,7 @@ function renderTaskRankings(allDates) {
 
     const renderEmpty = () => `<div class="ranking-empty-state"><i class="fa-regular fa-calendar-xmark"></i> <span>لا توجد أوراد مجدولة كافية في هذه الفترة</span></div>`;
 
+    const appData = AppState.getAppData();
     if (!appData || !appData.tasks || !Array.isArray(appData.tasks)) {
         if (elTopContainer) elTopContainer.innerHTML = renderEmpty();
         if (elLowestContainer) elLowestContainer.innerHTML = renderEmpty();
@@ -294,7 +296,8 @@ function renderTaskBreakdown(allDates) {
     setupAnalyticsFilters();
 
     // 1. Collect all valid tasks: current active tasks + archived + onetime
-    const allTasksList = [...(appData.tasks || [])];
+    const appData = AppState.getAppData();
+    const allTasksList = [...(appData?.tasks || [])];
 
     // 2. Update status filter badges count
     const counts = {

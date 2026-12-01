@@ -46,7 +46,7 @@ const PomodoroTimer = {
  * Get active application dataset with safe fallbacks
  */
 function getActiveAppData() {
-    return (typeof window !== "undefined" && window.appData) ? window.appData : null;
+    return AppState.getAppData();
 }
 
 /**
@@ -924,6 +924,7 @@ if (typeof window !== "undefined") {
 
 export {
     PomodoroTimer,
+    getActiveAppData,
     setupPomodoroControls,
     openPomodoroModal,
     closePomodoroModal,
