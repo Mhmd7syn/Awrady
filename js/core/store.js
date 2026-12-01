@@ -62,7 +62,9 @@ function safeUpdateCloudSyncUI(syncInfo) {
     if (typeof window !== "undefined" && typeof window.updateCloudSyncUI === "function") {
         try {
             window.updateCloudSyncUI(syncInfo);
-        } catch (_) {}
+        } catch (err) {
+            console.warn("[AppStore] Failed to update cloud sync UI:", err);
+        }
     }
 }
 
@@ -102,7 +104,9 @@ export const AppStore = {
                             localStorage.removeItem(legacyGuestKey);
                             localStorage.removeItem(STORAGE_KEY);
                         }
-                    } catch (_) {}
+                    } catch (err) {
+                        console.warn("[AppStore] Failed to migrate legacy guest storage:", err);
+                    }
                 }
             }
 
@@ -460,7 +464,9 @@ export const AppStore = {
             } else if (appData.logs[dateStr]) {
                 appData.logs[dateStr]._loadedFromDB = true;
             }
-        } catch (_) {}
+        } catch (err) {
+            console.warn("[AppStore] Failed to fetch day progress from cloud:", err);
+        }
     },
 
     /**
@@ -494,7 +500,9 @@ export const AppStore = {
                         const backupKey = APP_CONSTANTS.STORAGE_KEYS.DAILY_TARGETS_BACKUP;
                         const backupMap = JSON.parse(localStorage.getItem(backupKey) || "{}");
                         Object.assign(localDailyMap, backupMap);
-                    } catch (_) {}
+                    } catch (err) {
+                        console.warn("[AppStore] Failed to migrate legacy guest storage:", err);
+                    }
 
                     tasks.forEach(t => {
                         if ((!t.dailyTargets || Object.keys(t.dailyTargets).length === 0) && localDailyMap[t.id]) {
@@ -514,11 +522,15 @@ export const AppStore = {
                             awradyAPI.saveTask(t).then(() => {
                                 delete t._pendingSync;
                                 this.saveLocalState();
-                            }).catch(() => {});
+                            }).catch((err) => {
+                                console.warn("[AppStore] Failed to sync pending task:", err);
+                            });
                         });
                     }
                 } else if (tasks && tasks.length === 0 && appData.tasks && appData.tasks.length > 0) {
-                    await awradyAPI.saveTasks(appData.tasks).catch(() => {});
+                    await awradyAPI.saveTasks(appData.tasks).catch((err) => {
+                        console.warn("[AppStore] Failed to push initial local tasks:", err);
+                    });
                 }
 
                 if (!appData.logs) appData.logs = {};
@@ -540,7 +552,9 @@ export const AppStore = {
                 }
 
                 // Sync all dirty/pending offline days up to Supabase now that we are connected
-                this.syncAllDirtyDays().catch(() => {});
+                this.syncAllDirtyDays().catch((err) => {
+                    console.warn("[AppStore] Failed to sync dirty days:", err);
+                });
 
                 // Seed default tasks to Supabase if database has 0 tasks
                 if ((!appData.tasks || appData.tasks.length === 0) && typeof DEFAULT_TASKS !== "undefined" && DEFAULT_TASKS.length > 0) {
