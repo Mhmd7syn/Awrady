@@ -88,8 +88,8 @@ self.addEventListener("fetch", (event) => {
         return; // Normal network fetch
     }
 
-    // Network-first for navigation (index.html) and scripts to avoid stale deployments
-    if (event.request.mode === "navigate" || requestUrl.pathname.endsWith(".html") || requestUrl.pathname.endsWith(".js") || requestUrl.search.includes("?v=")) {
+    // Network-first for navigation (index.html), scripts, and stylesheets to avoid stale deployments
+    if (event.request.mode === "navigate" || requestUrl.pathname.endsWith(".html") || requestUrl.pathname.endsWith(".js") || requestUrl.pathname.endsWith(".css") || requestUrl.search.includes("?v=")) {
         event.respondWith(
             fetch(event.request).then((networkResponse) => {
                 if (networkResponse && networkResponse.status === 200) {
