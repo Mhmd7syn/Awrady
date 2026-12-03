@@ -3,18 +3,25 @@ import assert from 'node:assert/strict';
 import { AppState } from '../js/core/state.js';
 
 test('AppState: active date management and subscription', () => {
+    const initialDate = AppState.getCurrentDate();
+    const baselineDate = initialDate === '2020-01-01' ? '2020-01-02' : '2020-01-01';
+    AppState.setCurrentDate(baselineDate);
+
     let notifiedDate = null;
     const unsubscribe = AppState.onDateChange((d) => {
         notifiedDate = d;
     });
 
-    AppState.setCurrentDate('2026-11-25');
-    assert.equal(AppState.getCurrentDate(), '2026-11-25');
-    assert.equal(notifiedDate, '2026-11-25');
+    const nextDate = '2020-01-03';
+    AppState.setCurrentDate(nextDate);
+    assert.equal(AppState.getCurrentDate(), nextDate);
+    assert.equal(notifiedDate, nextDate);
 
     unsubscribe();
-    AppState.setCurrentDate('2026-11-26');
-    assert.equal(notifiedDate, '2026-11-25', 'Unsubscribed listener must not be called');
+    const thirdDate = '2020-01-04';
+    AppState.setCurrentDate(thirdDate);
+    assert.equal(AppState.getCurrentDate(), thirdDate);
+    assert.equal(notifiedDate, nextDate, 'Unsubscribed listener must not be called');
 });
 
 test('AppState: task list management and state change subscription', () => {
