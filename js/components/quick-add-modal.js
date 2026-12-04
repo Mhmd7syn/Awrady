@@ -28,8 +28,8 @@ export function initQuickAddModal() {
     const btnExisting = document.getElementById("btn-qa-existing");
     if (btnExisting) {
         btnExisting.addEventListener("click", () => {
-            if (step1) step1.style.display = "none";
-            if (step2) step2.style.display = "block";
+            step1?.classList.add("hidden");
+            step2?.classList.remove("hidden");
             populateQuickAddExistingList();
         });
     }
@@ -47,8 +47,8 @@ export function initQuickAddModal() {
     const backBtn = document.getElementById("btn-qa-back-from-existing");
     if (backBtn) {
         backBtn.addEventListener("click", () => {
-            if (step2) step2.style.display = "none";
-            if (step1) step1.style.display = "block";
+            step2?.classList.add("hidden");
+            step1?.classList.remove("hidden");
         });
     }
 
@@ -106,8 +106,8 @@ export function openQuickAddModal() {
     // Reset to step 1
     const step1 = document.getElementById("quick-add-step1");
     const step2 = document.getElementById("quick-add-step2-existing");
-    if (step1) step1.style.display = "block";
-    if (step2) step2.style.display = "none";
+    step1?.classList.remove("hidden");
+    step2?.classList.add("hidden");
 
     _qaCurrentFilter = "all";
     const searchInput = document.getElementById("quick-add-search-input");
@@ -163,7 +163,7 @@ export function renderQuickAddExistingList() {
     });
 
     if (filtered.length === 0) {
-        list.innerHTML = `<div style="text-align:center; padding:24px 0; color:#94a3b8; font-size:0.88rem;"><i class="fa-solid fa-magnifying-glass" style="margin-left:6px; opacity:0.6;"></i> لا توجد مهام مطابقة</div>`;
+        list.innerHTML = `<div class="qa-empty-state"><i class="fa-solid fa-magnifying-glass qa-empty-icon"></i> لا توجد مهام مطابقة</div>`;
         return;
     }
 
@@ -171,11 +171,11 @@ export function renderQuickAddExistingList() {
         const isArchived = !!task.isArchived;
         const isOneTime = !isArchived && (task.isOneTime || task.schedule === "OneTime");
 
-        let typeBadgeHtml = `<span style="font-size:0.72rem; padding:2px 8px; border-radius:10px; background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.3);">مجدول</span>`;
+        let typeBadgeHtml = `<span class="qa-type-badge is-scheduled">مجدول</span>`;
         if (isArchived) {
-            typeBadgeHtml = `<span style="font-size:0.72rem; padding:2px 8px; border-radius:10px; background:rgba(239,68,68,0.15); color:#f87171; border:1px solid rgba(239,68,68,0.3);">مؤرشف</span>`;
+            typeBadgeHtml = `<span class="qa-type-badge is-archived">مؤرشف</span>`;
         } else if (isOneTime) {
-            typeBadgeHtml = `<span style="font-size:0.72rem; padding:2px 8px; border-radius:10px; background:rgba(59,130,246,0.15); color:#60a5fa; border:1px solid rgba(59,130,246,0.3);">مرة واحدة</span>`;
+            typeBadgeHtml = `<span class="qa-type-badge is-onetime">مرة واحدة</span>`;
         }
 
         const isAlreadyActive = ScheduleEngine.isVisibleOn(task, curDate, appData);
@@ -188,20 +188,20 @@ export function renderQuickAddExistingList() {
         row.setAttribute("data-task-id", task.id);
 
         row.innerHTML = `
-            <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
-                <div style="font-size:1.15rem; color:#f59e0b; width:26px; text-align:center; flex-shrink:0;">${iconHtml}</div>
-                <div style="min-width:0; overflow:hidden;">
-                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                        <span style="font-size:0.92rem; font-weight:600; color:#f8fafc; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${task.name}</span>
+            <div class="qa-task-main">
+                <div class="qa-task-icon">${iconHtml}</div>
+                <div class="qa-task-info">
+                    <div class="qa-task-title-row">
+                        <span class="qa-task-name">${task.name}</span>
                         ${typeBadgeHtml}
                     </div>
-                    <span style="font-size:0.75rem; color:#94a3b8;">${catInfo}</span>
+                    <span class="qa-task-cat">${catInfo}</span>
                 </div>
             </div>
-            <div style="flex-shrink:0; margin-right:8px;">
+            <div class="qa-task-action">
                 ${isAlreadyActive 
-                    ? `<button class="btn-sm" disabled style="background:rgba(16,185,129,0.12); color:#10b981; border:1px solid rgba(16,185,129,0.25); font-size:0.78rem; padding:5px 10px; border-radius:8px; cursor:default;"><i class="fa-solid fa-check"></i> مضاف لليوم</button>`
-                    : `<button class="btn-primary btn-sm btn-qa-pick" data-task-id="${task.id}" style="font-size:0.78rem; padding:5px 12px; border-radius:8px;"><i class="fa-solid fa-plus"></i> إضافة لليوم</button>`
+                    ? `<button class="btn-sm qa-btn-added" disabled><i class="fa-solid fa-check"></i> مضاف لليوم</button>`
+                    : `<button class="btn-primary btn-sm btn-qa-pick qa-btn-pick" data-task-id="${task.id}"><i class="fa-solid fa-plus"></i> إضافة لليوم</button>`
                 }
             </div>
         `;

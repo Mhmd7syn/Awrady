@@ -30,16 +30,16 @@ function setupTaskManager() {
             
             if (sec === "active-tasks") {
                 document.getElementById("manager-active-section")?.classList.add("active");
-                if (btnAddTask) btnAddTask.style.display = "flex";
+                btnAddTask?.classList.remove("hidden");
             } else if (sec === "onetime-tasks") {
                 document.getElementById("manager-onetime-section")?.classList.add("active");
-                if (btnAddTask) btnAddTask.style.display = "flex";
+                btnAddTask?.classList.remove("hidden");
             } else if (sec === "archived-tasks") {
                 document.getElementById("manager-archived-section")?.classList.add("active");
-                if (btnAddTask) btnAddTask.style.display = "flex";
+                btnAddTask?.classList.remove("hidden");
             } else if (sec === "categories") {
                 document.getElementById("manager-categories-section")?.classList.add("active");
-                if (btnAddTask) btnAddTask.style.display = "none";
+                btnAddTask?.classList.add("hidden");
                 renderCategoriesManager();
             }
         });
