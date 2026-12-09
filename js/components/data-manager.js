@@ -159,7 +159,10 @@ function setupDataManagement() {
                 appData.logs = {};
                 try {
                     localStorage.setItem(getUserStorageKey(), JSON.stringify(appData));
-                } catch (_) {}
+                } catch (err) {
+                    console.warn("[DataManager] Failed to persist cleared logs to localStorage:", err);
+                    showToast("تعذر حفظ التغييرات محلياً.", "warning");
+                }
                 if (window.awradyAPI?.client) {
                     try {
                         await window.awradyAPI.clearAllProgress();
@@ -184,12 +187,16 @@ function setupDataManagement() {
                     try {
                         const keys = await caches.keys();
                         await Promise.all(keys.map(k => caches.delete(k)));
-                    } catch (_) {}
+                    } catch (err) {
+                        console.warn("[DataManager] Failed to clear service worker caches:", err);
+                    }
                 }
                 loadDefaultAppData();
                 try {
                     localStorage.removeItem(APP_CONSTANTS.STORAGE_KEYS.DAILY_TARGETS_BACKUP);
-                } catch (_) {}
+                } catch (err) {
+                    console.warn("[DataManager] Failed to remove daily targets backup key:", err);
+                }
                 saveData(true);
                 if (window.awradyAPI?.client) {
                     try {
