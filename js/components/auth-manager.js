@@ -426,8 +426,8 @@ class AuthManager {
                             loginEmail = resolvedEmail;
                         }
                     } catch (err) {
-                console.warn("[AuthManager] Failed to restore initial session:", err);
-            }
+                        console.warn("[AuthManager] Failed to resolve login email:", err);
+                    }
                 }
 
                 let { data, error } = await client.auth.signInWithPassword({
@@ -449,8 +449,8 @@ class AuthManager {
                         try {
                             await client.auth.updateUser({ email });
                         } catch (err) {
-                console.warn("[AuthManager] Failed to restore initial session:", err);
-            }
+                            console.warn("[AuthManager] Failed to migrate legacy email:", err);
+                        }
                     }
                 }
 
@@ -561,7 +561,7 @@ class AuthManager {
             try {
                 await client.auth.signOut();
             } catch (err) {
-                console.warn("[AuthManager] Failed to restore initial session:", err);
+                console.warn("[AuthManager] Failed to sign out:", err);
             }
         }
         localStorage.removeItem(this.SESSION_KEY);
@@ -690,8 +690,8 @@ class AuthManager {
                         localStorage.setItem(newKey, cached);
                     }
                 } catch (err) {
-                console.warn("[AuthManager] Failed to restore initial session:", err);
-            }
+                    console.warn("[AuthManager] Failed to migrate storage key on rename:", err);
+                }
             }
 
             this.updateUI();
@@ -829,8 +829,8 @@ class AuthManager {
                     const userKey = window.AppStore.getUserStorageKey(username);
                     localStorage.removeItem(userKey);
                 } catch (err) {
-                console.warn("[AuthManager] Failed to restore initial session:", err);
-            }
+                    console.warn("[AuthManager] Failed to remove user storage key on delete:", err);
+                }
             }
 
             localStorage.removeItem(this.SESSION_KEY);
@@ -892,8 +892,8 @@ class AuthManager {
                     const { data: res } = await client.rpc("resolve_login_email", { p_username: cleanUser });
                     resolved = res;
                 } catch (err) {
-                console.warn("[AuthManager] Failed to restore initial session:", err);
-            }
+                    console.warn("[AuthManager] Failed to resolve recovery email:", err);
+                }
 
                 if (resolved === "USE_REAL_EMAIL") {
                     return this.showMsg("هذا الحساب مسجل ببريد إلكتروني. يرجى إدخال عنوان البريد الإلكتروني في الحقل أعلاه لاستلام رابط استعادة كلمة المرور.", true);

@@ -501,7 +501,7 @@ export const AppStore = {
                         const backupMap = JSON.parse(localStorage.getItem(backupKey) || "{}");
                         Object.assign(localDailyMap, backupMap);
                     } catch (err) {
-                        console.warn("[AppStore] Failed to migrate legacy guest storage:", err);
+                        console.warn("[AppStore] Failed to load daily targets backup:", err);
                     }
 
                     tasks.forEach(t => {
