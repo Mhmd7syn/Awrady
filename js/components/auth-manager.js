@@ -99,7 +99,9 @@ class AuthManager {
                     if (typeof window !== "undefined" && window.location.hash && (window.location.hash.includes("access_token") || window.location.hash.includes("type="))) {
                         try {
                             window.history.replaceState(null, "", window.location.pathname + window.location.search);
-                        } catch (_) {}
+                        } catch (err) {
+                            console.warn("[AuthManager] Failed to clean auth hash from URL:", err);
+                        }
                     }
 
                     if (isSignupConfirm) {
@@ -117,7 +119,9 @@ class AuthManager {
 
                     return true;
                 }
-            } catch (_) {}
+            } catch (err) {
+                console.warn("[AuthManager] Failed to restore initial session:", err);
+            }
 
             client.auth.onAuthStateChange((event, session) => {
                 if (event === "PASSWORD_RECOVERY") {
@@ -156,7 +160,9 @@ class AuthManager {
                     if (typeof window !== "undefined" && window.location.hash && (window.location.hash.includes("access_token") || window.location.hash.includes("type="))) {
                         try {
                             window.history.replaceState(null, "", window.location.pathname + window.location.search);
-                        } catch (_) {}
+                        } catch (err) {
+                            console.warn("[AuthManager] Failed to clean auth hash from URL:", err);
+                        }
                     }
 
                     if (isSignupConfirm) {
@@ -419,7 +425,9 @@ class AuthManager {
                             }
                             loginEmail = resolvedEmail;
                         }
-                    } catch (_) {}
+                    } catch (err) {
+                        console.warn("[AuthManager] Failed to resolve login email:", err);
+                    }
                 }
 
                 let { data, error } = await client.auth.signInWithPassword({
@@ -440,7 +448,9 @@ class AuthManager {
                         // Silently migrate user to @awrady.internal to prevent future bounce-backs
                         try {
                             await client.auth.updateUser({ email });
-                        } catch (_) {}
+                        } catch (err) {
+                            console.warn("[AuthManager] Failed to migrate legacy email:", err);
+                        }
                     }
                 }
 
@@ -519,7 +529,9 @@ class AuthManager {
                         this.currentUserEmail = session.user.email;
                         localStorage.setItem(this.SESSION_EMAIL_KEY, this.currentUserEmail);
                     }
-                }).catch(() => {});
+                }).catch((err) => {
+                    console.warn("[AuthManager] Failed to fetch session email:", err);
+                });
             }
         } else {
             localStorage.removeItem(this.SESSION_UID_KEY);
@@ -548,7 +560,9 @@ class AuthManager {
         if (client?.auth) {
             try {
                 await client.auth.signOut();
-            } catch (_) {}
+            } catch (err) {
+                console.warn("[AuthManager] Failed to sign out:", err);
+            }
         }
         localStorage.removeItem(this.SESSION_KEY);
         localStorage.removeItem(this.SESSION_UID_KEY);
@@ -612,7 +626,9 @@ class AuthManager {
                         emailInput.value = freshEmail;
                     }
                 }
-            }).catch(() => {});
+            }).catch((err) => {
+                console.warn("[AuthManager] Failed to refresh account modal email:", err);
+            });
         }
     }
 
@@ -673,7 +689,9 @@ class AuthManager {
                     if (cached && oldKey !== newKey) {
                         localStorage.setItem(newKey, cached);
                     }
-                } catch (_) {}
+                } catch (err) {
+                    console.warn("[AuthManager] Failed to migrate storage key on rename:", err);
+                }
             }
 
             this.updateUI();
@@ -810,7 +828,9 @@ class AuthManager {
                 try {
                     const userKey = window.AppStore.getUserStorageKey(username);
                     localStorage.removeItem(userKey);
-                } catch (_) {}
+                } catch (err) {
+                    console.warn("[AuthManager] Failed to remove user storage key on delete:", err);
+                }
             }
 
             localStorage.removeItem(this.SESSION_KEY);
@@ -871,7 +891,9 @@ class AuthManager {
                 try {
                     const { data: res } = await client.rpc("resolve_login_email", { p_username: cleanUser });
                     resolved = res;
-                } catch (_) {}
+                } catch (err) {
+                    console.warn("[AuthManager] Failed to resolve recovery email:", err);
+                }
 
                 if (resolved === "USE_REAL_EMAIL") {
                     return this.showMsg("هذا الحساب مسجل ببريد إلكتروني. يرجى إدخال عنوان البريد الإلكتروني في الحقل أعلاه لاستلام رابط استعادة كلمة المرور.", true);
@@ -940,7 +962,9 @@ class AuthManager {
                     if (typeof window !== "undefined" && window.location.hash) {
                         try {
                             window.history.replaceState(null, "", window.location.pathname + window.location.search);
-                        } catch (_) {}
+                        } catch (err) {
+                            console.warn("[AuthManager] Failed to clean auth hash from URL:", err);
+                        }
                     }
                 }
             } catch (err) {
