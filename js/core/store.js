@@ -609,7 +609,8 @@ export const AppStore = {
                             const row = payload.new;
                             const isLegacyArchived = Boolean(row.is_archived);
                             const isLegacyOneTime = row.schedule === "OneTime";
-                            const schedule = (isLegacyArchived || isLegacyOneTime || row.schedule === "Unscheduled")
+                            const isLegacyRamadan = row.schedule === "Ramadan";
+                            const schedule = (isLegacyArchived || isLegacyOneTime || isLegacyRamadan || row.schedule === "Unscheduled")
                                 ? "Unscheduled"
                                 : (row.schedule || "Everyday");
                             const fields = {

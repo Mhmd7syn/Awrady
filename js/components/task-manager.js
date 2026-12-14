@@ -169,7 +169,6 @@ function renderGroupedTasks(containerEl, tasksList, isUnscheduledList = false) {
 
 function formatScheduleDisplay(sched) {
     if (!sched || sched === "Everyday") return "يومياً";
-    if (sched === "Ramadan") return "شهر رمضان";
     if (sched === "WhiteDays") return "الأيام البيض (13، 14، 15)";
     if (sched === "Unscheduled" || sched === "OneTime") return "غير مجدولة";
 
@@ -214,7 +213,6 @@ function createTaskRowElement(task, isUnscheduled) {
             </div>
             <div class="manager-actions">
                 <button class="btn-action-icon btn-edit" data-id="${task.id}" title="تعديل"><i class="fa-solid fa-pen"></i></button>
-                <button class="btn-action-icon btn-unschedule" data-id="${task.id}" title="إلغاء الجدولة"><i class="fa-solid fa-calendar-minus"></i> إلغاء الجدولة</button>
                 <button class="btn-action-icon btn-del" data-id="${task.id}" title="حذف نهائي"><i class="fa-solid fa-trash"></i></button>
             </div>
         `;
@@ -230,7 +228,6 @@ function createTaskRowElement(task, isUnscheduled) {
                 </div>
             </div>
             <div class="manager-actions">
-                <button class="btn-action-icon btn-schedule" data-id="${task.id}" title="جدولة"><i class="fa-solid fa-calendar-plus"></i> جدولة</button>
                 <button class="btn-action-icon btn-edit" data-id="${task.id}" title="تعديل"><i class="fa-solid fa-pen"></i></button>
                 <button class="btn-action-icon btn-del" data-id="${task.id}" title="حذف نهائي"><i class="fa-solid fa-trash"></i></button>
             </div>
@@ -262,80 +259,10 @@ function renderTaskManager() {
     if (elCats) elCats.textContent = (appData?.categories || APP_CONSTANTS.CATEGORIES || []).length;
 
     document.querySelectorAll(".btn-edit").forEach(b => b.addEventListener("click", e => openTaskModal(e.currentTarget.getAttribute("data-id"))));
-    document.querySelectorAll(".btn-unschedule").forEach(b => b.addEventListener("click", e => toggleTaskSchedule(e.currentTarget.getAttribute("data-id"), false)));
-    document.querySelectorAll(".btn-schedule").forEach(b => b.addEventListener("click", e => toggleTaskSchedule(e.currentTarget.getAttribute("data-id"), true)));
     document.querySelectorAll(".btn-del").forEach(b => b.addEventListener("click", e => deleteForever(e.currentTarget.getAttribute("data-id"))));
 
     if (typeof renderCategoriesManager === "function") {
         renderCategoriesManager();
-    }
-}
-
-function resolveRestoredSchedule(task) {
-    if (task.dailyTargets && typeof task.dailyTargets === "object") {
-        const activeDays = APP_CONSTANTS.WEEKDAYS
-            .map(w => w.key)
-            .filter(dayKey => Number(task.dailyTargets[dayKey]) > 0);
-        if (activeDays.length === 7) return APP_CONSTANTS.SCHEDULE_TYPES.EVERYDAY;
-        if (activeDays.length > 0) return activeDays.join(", ");
-    }
-    return APP_CONSTANTS.SCHEDULE_TYPES.EVERYDAY;
-}
-
-function toggleTaskSchedule(id, shouldSchedule) {
-    const appData = AppState.getAppData();
-    const tasks = AppState.getTasks();
-    const t = tasks.find(x => x.id === id);
-    if (!t) return;
-
-    const curDate = AppState.getCurrentDate();
-    t.isArchived = false;
-    t.isOneTime = false;
-    t.oneTimeDate = null;
-    t.archivedAt = null;
-    t._pendingSync = true;
-
-    if (!shouldSchedule) {
-        t.schedule = APP_CONSTANTS.SCHEDULE_TYPES.UNSCHEDULED;
-        const log = appData.logs?.[curDate];
-        if (log) {
-            const tp = log.taskProgress?.[id];
-            const val = Number(tp?.achieved) || 0;
-            if (val <= 0 && tp?.status !== "bonus") {
-                if (log.taskProgress) delete log.taskProgress[id];
-                if (log._dirtyTasks) delete log._dirtyTasks[id];
-                log._dirty = true;
-            }
-        }
-    } else {
-        t.schedule = resolveRestoredSchedule(t);
-        if (!t.target || t.target <= 0) {
-            t.target = 1;
-        }
-    }
-
-    if (curDate && typeof ScoringEngine !== "undefined" && ScoringEngine.invalidateScoreCache) {
-        ScoringEngine.invalidateScoreCache(curDate, appData);
-    }
-
-    saveData(true);
-    if (awradyAPI?.client) {
-        awradyAPI.saveTask(t).then(() => {
-            if (t._pendingSync) {
-                delete t._pendingSync;
-                saveData(true);
-            }
-        }).catch(e => console.warn("[AwradyAPI] toggleTaskSchedule:", e.message));
-    }
-
-    if (typeof window !== "undefined") {
-        if (typeof window.renderDailyView === "function") window.renderDailyView();
-        renderTaskManager();
-        if (typeof window.updateHeaderTodayScore === "function") window.updateHeaderTodayScore();
-        if (typeof window.renderAllTimeStats === "function") window.renderAllTimeStats();
-        if (typeof window.updateChartAndAnalytics === "function") window.updateChartAndAnalytics();
-    } else {
-        renderTaskManager();
     }
 }
 
@@ -411,7 +338,6 @@ if (typeof window !== "undefined") {
     window.setupTaskManager = setupTaskManager;
     window.renderGroupedTasks = renderGroupedTasks;
     window.renderTaskManager = renderTaskManager;
-    window.toggleTaskSchedule = toggleTaskSchedule;
     window.deleteForever = deleteForever;
     window.addBonusTaskToDate = addBonusTaskToDate;
 }
@@ -420,7 +346,6 @@ export {
     setupTaskManager,
     renderGroupedTasks,
     renderTaskManager,
-    toggleTaskSchedule,
     deleteForever,
     addBonusTaskToDate
 };

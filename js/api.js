@@ -144,7 +144,8 @@ class AwradyAPI {
         return (data || []).map(r => {
             const isLegacyArchived = Boolean(r.is_archived);
             const isLegacyOneTime = r.schedule === "OneTime";
-            const schedule = (isLegacyArchived || isLegacyOneTime || r.schedule === "Unscheduled")
+            const isLegacyRamadan = r.schedule === "Ramadan";
+            const schedule = (isLegacyArchived || isLegacyOneTime || isLegacyRamadan || r.schedule === "Unscheduled")
                 ? "Unscheduled"
                 : (r.schedule || "Everyday");
             return {
@@ -169,7 +170,8 @@ class AwradyAPI {
         const uid = this.getEffectiveUserId();
         const isLegacyArchived = Boolean(task.isArchived);
         const isLegacyOneTime = task.schedule === "OneTime" || Boolean(task.isOneTime);
-        const sched = (isLegacyArchived || isLegacyOneTime || task.schedule === "Unscheduled")
+        const isLegacyRamadan = task.schedule === "Ramadan";
+        const sched = (isLegacyArchived || isLegacyOneTime || isLegacyRamadan || task.schedule === "Unscheduled")
             ? "Unscheduled"
             : (task.schedule || "Everyday");
         const row = {

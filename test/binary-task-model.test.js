@@ -132,11 +132,11 @@ test('TaskRules: isUnscheduledTask classifies Unscheduled, OneTime, and archived
     assert.equal(isUnscheduledTask({ id: 'u4', schedule: 'Everyday', isArchived: true }), true);
     assert.equal(isUnscheduledTask({ id: 's1', schedule: 'Everyday', isArchived: false }), false);
     assert.equal(isUnscheduledTask({ id: 's2', schedule: 'Mon, Thu' }), false);
-    assert.equal(isUnscheduledTask({ id: 's3', schedule: 'Ramadan' }), false);
+    assert.equal(isUnscheduledTask({ id: 's3', schedule: 'WhiteDays' }), false);
     assert.equal(isUnscheduledTask(null), false);
 });
 
-test('AwradyAPI: _taskToRow maps legacy OneTime, isArchived, Unscheduled, and numeric totals correctly', () => {
+test('AwradyAPI: _taskToRow maps legacy OneTime, Ramadan, isArchived, Unscheduled, and numeric totals correctly', () => {
     const legacyArchived = {
         id: 't1',
         name: 'Archived Task',
@@ -178,7 +178,26 @@ test('AwradyAPI: _taskToRow maps legacy OneTime, isArchived, Unscheduled, and nu
     assert.equal(rowOneTime.total_score, 100);
     assert.equal(rowOneTime.totalScore, undefined);
 
-    const unscheduled = { id: 't3', name: 'Unscheduled Task', category: 'عام', target: 1, schedule: 'Unscheduled' };
+    const legacyRamadan = {
+        id: 't3',
+        name: 'صيام رمضان',
+        category: 'صوم',
+        target: 1,
+        schedule: 'Ramadan',
+        total_achieved: 5,
+        total_hours: 2,
+        total_score: 90
+    };
+    const rowRamadan = awradyAPI._taskToRow(legacyRamadan);
+    assert.equal(rowRamadan.schedule, 'Unscheduled');
+    assert.equal(rowRamadan.is_archived, false);
+    assert.equal(rowRamadan.one_time_date, undefined);
+    assert.equal(rowRamadan.total_achieved, 5);
+    assert.equal(rowRamadan.total_hours, 2);
+    assert.equal(rowRamadan.total_score, 90);
+    assert.equal(rowRamadan.totalScore, undefined);
+
+    const unscheduled = { id: 't4', name: 'Unscheduled Task', category: 'عام', target: 1, schedule: 'Unscheduled' };
     const rowUnscheduled = awradyAPI._taskToRow(unscheduled);
     assert.equal(rowUnscheduled.schedule, 'Unscheduled');
     assert.equal(rowUnscheduled.is_archived, false);

@@ -1,6 +1,6 @@
 /**
  * Awrady Dashboard - Task Create/Edit Modal Component
- * Supports editing task details, base target, schedule choices (Daily/Weekly, WhiteDays, Ramadan, Unscheduled),
+ * Supports editing task details, base target, schedule choices (Daily/Weekly, WhiteDays, Unscheduled),
  * and per-day target configuration via the dailyTargets dictionary for Daily schedule.
  */
 
@@ -57,22 +57,19 @@ export function updateDailyTargetsUIState() {
 
 /**
  * Updates task edit modal UI elements according to the chosen schedule type
- * @param {string} schedType ("Everyday", "Daily", "WhiteDays", "Ramadan", "Unscheduled")
+ * @param {string} schedType ("Everyday", "Daily", "WhiteDays", "Unscheduled")
  */
 export function updateTaskModalScheduleUI(schedType) {
     const dailyBox = document.getElementById("daily-targets-box");
-    const targetGroup = document.getElementById("task-target-group");
     const isDaily = (schedType === "Everyday" || schedType === "Daily" || !schedType);
 
     if (isDaily) {
-        // Daily: Show per-day vertical collapsible targets; hide scalar target input
+        // Daily: Show per-day vertical collapsible targets
         if (dailyBox) dailyBox.classList.remove("hidden");
-        if (targetGroup) targetGroup.classList.add("hidden");
         updateDailyTargetsUIState();
     } else {
-        // Non-Daily (WhiteDays, Ramadan, Unscheduled): Hide daily targets; show scalar target input
+        // Non-Daily (WhiteDays, Unscheduled): Hide daily targets
         if (dailyBox) dailyBox.classList.add("hidden");
-        if (targetGroup) targetGroup.classList.remove("hidden");
     }
 }
 
@@ -84,7 +81,6 @@ export function updateTaskModalUnitDisplay() {
     const subcatInput = document.getElementById("task-subcategory-input");
     const unitText = document.getElementById("task-unit-text");
     const unitInput = document.getElementById("task-unit-input");
-    const targetUnitInline = document.getElementById("task-target-unit-inline");
     const dailyUnitText = document.getElementById("daily-targets-unit-text");
 
     const category = catInput?.value || "";
@@ -108,10 +104,6 @@ export function updateTaskModalUnitDisplay() {
         unitInput.value = unit;
     }
 
-    if (targetUnitInline) {
-        targetUnitInline.textContent = `(${unit})`;
-    }
-
     if (dailyUnitText) {
         dailyUnitText.textContent = unit;
     }
@@ -119,11 +111,6 @@ export function updateTaskModalUnitDisplay() {
     document.querySelectorAll(".daily-target-row-unit").forEach(el => {
         el.textContent = unit;
     });
-
-    const targetInput = document.getElementById("task-target-input");
-    if (targetInput) {
-        targetInput.placeholder = `الهدف (${unit})`;
-    }
 }
 
 /**
@@ -209,7 +196,6 @@ export function openTaskModal(id, options = {}) {
     const nameInput = document.getElementById("task-name-input");
     const catInput = document.getElementById("task-category-input");
     const subcatInput = document.getElementById("task-subcategory-input");
-    const targetInput = document.getElementById("task-target-input");
 
     if (!modal) return;
     setupTaskModalDynamicEvents();
@@ -267,7 +253,6 @@ export function openTaskModal(id, options = {}) {
             if (nameInput) nameInput.value = task.name;
             if (catInput) catInput.value = task.category || (allCats[0]?.name || "عام");
             updateSubcats(catInput?.value, task.subcategory || "");
-            if (targetInput) targetInput.value = (task.target !== null && task.target !== undefined) ? task.target : 1;
 
             const sched = (task.schedule || "Everyday").trim();
             let schedType = "Everyday";
@@ -276,8 +261,6 @@ export function openTaskModal(id, options = {}) {
                 schedType = "Unscheduled";
             } else if (sched === "WhiteDays") {
                 schedType = "WhiteDays";
-            } else if (sched === "Ramadan") {
-                schedType = "Ramadan";
             } else {
                 schedType = "Everyday";
             }
@@ -344,7 +327,6 @@ export function openTaskModal(id, options = {}) {
             catInput.value = allCats[0].name;
             updateSubcats(catInput.value, "");
         }
-        if (targetInput) targetInput.value = "1";
 
         // Ensure daily targets section starts expanded
         const dailyBox = document.getElementById("daily-targets-box");
@@ -422,11 +404,10 @@ export function saveTaskFromModal() {
         const pos = dailyTargets ? Object.values(dailyTargets).filter(v => Number(v) > 0) : [];
         effectiveTarget = pos.length > 0 ? pos[0] : 1;
     } else {
-        // WhiteDays, Ramadan, Unscheduled -> Uses scalar target column
+        // WhiteDays, Unscheduled -> Use default target (no scalar target input in binary model)
         scheduleVal = schedType === "OneTime" ? APP_CONSTANTS.SCHEDULE_TYPES.UNSCHEDULED : schedType;
         dailyTargets = null;
-        const targetStr = document.getElementById("task-target-input")?.value;
-        effectiveTarget = targetStr === "" ? 1 : Math.max(0.25, parseFloat(targetStr) || 1);
+        effectiveTarget = 1;
     }
 
     const appData = AppState.getAppData();

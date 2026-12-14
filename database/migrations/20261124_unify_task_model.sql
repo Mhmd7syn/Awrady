@@ -1,14 +1,14 @@
 -- Migration: Unify task model into binary Scheduled vs Unscheduled
--- Deprecates legacy OneTime and Archived task states
--- Maps schedule = 'OneTime' or is_archived = TRUE to schedule = 'Unscheduled'
+-- Deprecates legacy OneTime, Ramadan, and Archived task states
+-- Maps schedule = 'OneTime', 'Ramadan', or is_archived = TRUE to schedule = 'Unscheduled'
 
 DO $$
 BEGIN
-    -- 1. Map legacy OneTime and archived tasks to Unscheduled
+    -- 1. Map legacy OneTime, Ramadan, and archived tasks to Unscheduled
     UPDATE public.tasks
     SET schedule = 'Unscheduled',
         is_archived = FALSE
-    WHERE schedule = 'OneTime' OR is_archived = TRUE;
+    WHERE schedule IN ('OneTime', 'Ramadan') OR is_archived = TRUE;
 
     -- 2. Drop legacy one_time_date column if present
     IF EXISTS (

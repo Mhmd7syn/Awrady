@@ -31,7 +31,6 @@ export const APP_CONSTANTS = {
     SCHEDULE_TYPES: {
         EVERYDAY: "Everyday",
         WHITE_DAYS: "WhiteDays",
-        RAMADAN: "Ramadan",
         ONE_TIME: "OneTime",
         UNSCHEDULED: "Unscheduled"
     },

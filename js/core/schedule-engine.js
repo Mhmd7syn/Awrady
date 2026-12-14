@@ -67,23 +67,15 @@ class ScheduleEngine {
         const isFasting = task.category === "صوم" || sched === "WhiteDays" || (task.name && (task.name.includes("صيام") || task.name.includes("صوم")));
 
         if (isFasting) {
-            // Priority 1: Ramadan — obligatory fasting suppresses all voluntary fasting tasks
+            // Priority 1: Ramadan - obligatory fasting suppresses voluntary fasting tasks
             if (hijriInfo.isRamadan) {
-                const isDedicatedRamadanTask = sched === "Ramadan" || (task.name && task.name.includes("رمضان"));
-                if (isDedicatedRamadanTask) return true;
-
-                // Check if user has a dedicated Ramadan fasting task in their task list
-                const allTasks = appData?.tasks || [];
-                const hasDedicatedRamadan = allTasks.some(t => !t.isArchived && t.schedule !== "Unscheduled" && (t.schedule === "Ramadan" || (t.category === "صوم" && t.name && t.name.includes("رمضان"))));
-
-                // If user has a dedicated Ramadan task, voluntary tasks are suppressed
-                if (hasDedicatedRamadan) return false;
-
-                // If no dedicated Ramadan task exists, only the primary default fasting task acts as the Ramadan fast
-                return task.id === "task_fasting" || (!sched.includes("WhiteDays") && sched !== "OneTime" && sched !== "Unscheduled");
+                const isDedicatedRamadanTask = task.name && task.name.includes("رمضان");
+                if (!isDedicatedRamadanTask) {
+                    return false;
+                }
             }
 
-            // Priority 2: White Days (13, 14, 15 Hijri outside Ramadan)
+            // Priority 2: White Days (13, 14, 15 Hijri)
             if (hijriInfo.isWhiteDay) {
                 const isMonThuFasting = sched.includes("Mon") || sched.includes("Thu");
                 if (sched.includes("WhiteDays")) {
@@ -103,9 +95,8 @@ class ScheduleEngine {
                 }
             }
 
-            // Priority 3: Regular Monday / Thursday voluntary fasting
+            // Priority 2: Regular Monday / Thursday voluntary fasting
             if (sched.includes("WhiteDays")) return false;
-            if (sched === "Ramadan") return false;
             if (sched === "Everyday" || sched === "") return true;
 
             return sched.includes(dayAbbrev);
@@ -119,7 +110,6 @@ class ScheduleEngine {
 
         if (sched.includes("WhiteDays")) return hijriInfo.isWhiteDay;
         if (sched === "Everyday" || sched === "") return true;
-        if (sched === "Ramadan") return hijriInfo.isRamadan;
 
         return sched.includes(dayAbbrev);
     }
