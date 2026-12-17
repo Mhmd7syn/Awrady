@@ -15,16 +15,6 @@ import { showToast } from './toast.js';
 let editingTaskId = null;
 let _taskModalListenersBound = false;
 
-const TASK_MODAL_WEEKDAYS = [
-    { key: "Sat", ar: "السبت" },
-    { key: "Sun", ar: "الأحد" },
-    { key: "Mon", ar: "الإثنين" },
-    { key: "Tue", ar: "الثلاثاء" },
-    { key: "Wed", ar: "الأربعاء" },
-    { key: "Thu", ar: "الخميس" },
-    { key: "Fri", ar: "الجمعة" }
-];
-
 /**
  * Updates the active days counter badge and Check-All checkbox state
  */
@@ -302,7 +292,7 @@ export function openTaskModal(id, options = {}) {
             if (dailyBox) dailyBox.classList.remove("collapsed");
 
             // Populate per-day targets vertical list
-            TASK_MODAL_WEEKDAYS.forEach(d => {
+            APP_CONSTANTS.WEEKDAYS.forEach(d => {
                 const row = document.querySelector(`.daily-target-row[data-day="${d.key}"]`);
                 const chk = row?.querySelector(".chk-day-active");
                 const inp = row?.querySelector(".input-day-target");
@@ -371,7 +361,7 @@ export function openTaskModal(id, options = {}) {
         if (dailyBox) dailyBox.classList.remove("collapsed");
 
         // Reset per-day target rows to default 1 and active
-        TASK_MODAL_WEEKDAYS.forEach(d => {
+        APP_CONSTANTS.WEEKDAYS.forEach(d => {
             const row = document.querySelector(`.daily-target-row[data-day="${d.key}"]`);
             const chk = row?.querySelector(".chk-day-active");
             const inp = row?.querySelector(".input-day-target");
@@ -420,7 +410,7 @@ export function saveTaskFromModal() {
     if (schedType === "Everyday") {
         dailyTargets = {};
         const activeDays = [];
-        TASK_MODAL_WEEKDAYS.forEach(d => {
+        APP_CONSTANTS.WEEKDAYS.forEach(d => {
             const chk = document.querySelector(`.chk-day-active[data-day="${d.key}"]`);
             const inp = document.querySelector(`.input-day-target[data-day="${d.key}"]`);
             const val = parseFloat(inp?.value);
