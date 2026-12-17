@@ -781,6 +781,109 @@
     border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
+/* Semantic Daily View Controls & Badges */
+.badge-sm { font-size: 0.75rem; }
+.badge-gold { background: rgba(245, 158, 11, 0.15); color: var(--gold-primary); border: 1px solid rgba(245, 158, 11, 0.3); }
+
+.daily-empty-state { grid-column: 1 / -1; width: 100%; text-align: center; padding: 30px 20px; }
+.daily-empty-icon { font-size: 2.5rem; color: var(--gold-primary); margin-bottom: 12px; }
+.btn-reenable-all {
+    margin-top: 16px; padding: 10px 24px; font-size: 0.95rem; border-radius: 8px;
+    cursor: pointer; background: var(--gold-primary); color: #000; font-weight: 700;
+    border: none; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+}
+
+.cat-count-badge {
+    font-size: 0.75rem; background: rgba(255, 255, 255, 0.08); color: var(--text-secondary);
+    border: 1px solid rgba(255, 255, 255, 0.1); padding: 4px 10px; border-radius: 12px;
+}
+.cat-count-badge.is-complete {
+    background: rgba(16, 185, 129, 0.2); color: var(--emerald-primary); border-color: rgba(16, 185, 129, 0.4);
+}
+
+.toggle-chevron { color: var(--text-secondary); transition: transform 0.3s ease; transform: rotate(-90deg); }
+.toggle-chevron.is-expanded { transform: rotate(0deg); }
+
+.tag-badge.tag-bonus {
+    font-size: 0.7rem; background: rgba(245, 158, 11, 0.2); color: var(--gold-primary);
+    border: 1px solid rgba(245, 158, 11, 0.4); margin-right: 4px;
+}
+.tag-badge.tag-coincidence {
+    font-size: 0.7rem; background: rgba(16, 185, 129, 0.2); color: var(--emerald-primary);
+    border: 1px solid rgba(16, 185, 129, 0.4); margin-right: 4px;
+}
+
+.btn-daily-delete-compact { padding: 2px 6px !important; color: var(--danger-primary) !important; font-size: 0.75rem !important; }
+.btn-daily-edit-compact { padding: 2px 6px; color: var(--gold-primary); font-size: 0.75rem; }
+.btn-daily-delete { font-size: 0.75rem !important; padding: 4px 8px !important; opacity: 0.8; color: var(--danger-primary) !important; }
+.btn-daily-pause { font-size: 0.75rem !important; padding: 4px 8px !important; opacity: 0.6; }
+
+.prayer-toggles-card { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.btn-prayer-compact { padding: 3px 8px; font-size: 0.75rem; }
+
+.time-controls-area { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.time-inputs-group { display: flex; align-items: center; gap: 6px; }
+.time-actions-group { display: flex; align-items: center; gap: 4px; }
+
+.time-input-pill {
+    display: flex; align-items: center; background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--glass-border); border-radius: 8px; padding: 2px 6px;
+}
+.time-input-pill .input-time-hours,
+.time-input-pill .input-time-minutes {
+    width: 38px; background: transparent; border: none; color: #fff;
+    font-weight: 700; font-size: 0.95rem; text-align: center;
+}
+.time-unit-label { font-size: 0.75rem; color: var(--text-secondary); }
+
+.time-input-pill.is-compact { background: rgba(0, 0, 0, 0.3); border-color: rgba(16, 185, 129, 0.3); border-radius: 6px; padding: 1px 4px; }
+.task-controls.is-bonus .time-input-pill.is-compact { border-color: rgba(245, 158, 11, 0.35); }
+.time-input-pill.is-compact .input-time-hours,
+.time-input-pill.is-compact .input-time-minutes { width: 28px; color: var(--emerald-primary); font-size: 0.8rem; }
+.task-controls.is-bonus .time-input-pill.is-compact .input-time-hours,
+.task-controls.is-bonus .time-input-pill.is-compact .input-time-minutes { color: var(--gold-primary); }
+.time-unit-short { font-size: 0.7rem; color: var(--emerald-primary); }
+.task-controls.is-bonus .time-unit-short { color: var(--gold-primary); }
+
+.time-controls-area .btn-pomo-trigger {
+    font-size: 0.8rem; padding: 3px 8px; border-radius: 6px; color: var(--emerald-primary);
+    border: 1px solid rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.12);
+}
+.time-controls-area .btn-step-time { font-size: 0.8rem; padding: 3px 8px; border-radius: 6px; }
+.btn-pomo-trigger.is-compact {
+    padding: 2px 6px; font-size: 0.75rem; color: var(--emerald-primary);
+    border: 1px solid rgba(16, 185, 129, 0.3); background: rgba(16, 185, 129, 0.12);
+}
+.task-controls.is-bonus .btn-pomo-trigger.is-compact {
+    color: var(--gold-primary); border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.12);
+}
+.btn-step-time.is-compact { padding: 2px 6px; font-size: 0.75rem; }
+
+.btn-counter-compact { padding: 2px 8px; font-size: 0.8rem; }
+.task-controls .input-count-compact { width: 40px; height: 26px; font-size: 0.8rem; padding: 0; }
+.task-action-wrap { display: flex; gap: 6px; align-items: center; }
+
+.daily-pill-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.daily-pill-main { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.daily-pill-icon { color: var(--emerald-primary); }
+.daily-completed-pill.is-bonus .daily-pill-icon { color: var(--gold-primary); }
+.daily-pill-name { color: #fff; font-size: 0.9rem; }
+.task-target-str { font-size: 0.8rem; color: var(--emerald-primary); font-weight: 700; }
+.daily-completed-pill.is-bonus .task-target-str { color: var(--gold-primary); }
+.over-target-badge { font-size: 0.75rem; color: var(--gold-primary); background: rgba(245, 158, 11, 0.15); padding: 2px 6px; border-radius: 8px; }
+
+.daily-completed-pill .task-progress-bar-bg { height: 4px; margin-top: 4px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden; }
+.daily-completed-pill .task-progress-bar-fill { height: 100%; background: var(--emerald-primary); border-radius: 4px; transition: width 0.3s ease; }
+.daily-completed-pill .task-progress-bar-fill.is-gold { background: var(--gold-primary); }
+
+.daily-disabled-title { font-size: 0.85rem; color: var(--text-secondary); margin: 12px 0 10px; padding-right: 4px; font-weight: 600; }
+.daily-disabled-name { opacity: 0.85; font-size: 0.9rem; color: #cbd5e1; }
+.btn-reenable-task {
+    font-size: 0.8rem; padding: 4px 12px; width: auto; height: auto;
+    background: rgba(16, 185, 129, 0.15); color: var(--emerald-primary);
+    border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 6px; cursor: pointer;
+}
+
 /* Smart Nawafel Sub-elements */
 .nawafel-options {
     display: flex;

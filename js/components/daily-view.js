@@ -36,16 +36,16 @@ function getTaskActionBtn(task, compact = false) {
 
     if (compact) {
         if (isBonus) {
-            return `<button class="btn-action-sm btn-task-off" data-id="${task.id}" title="حذف من هذا اليوم" style="padding:2px 6px; color:#ef4444; font-size:0.75rem;"><i class="fa-solid fa-trash"></i></button>`;
+            return `<button class="btn-action-sm btn-task-off btn-daily-delete-compact" data-id="${task.id}" title="حذف من هذا اليوم"><i class="fa-solid fa-trash"></i></button>`;
         }
-        return `<button class="btn-action-sm" data-edit-id="${task.id}" title="تعديل الورد" style="padding:2px 6px; color:var(--gold-primary); font-size:0.75rem;"><i class="fa-solid fa-pen"></i></button>`;
+        return `<button class="btn-action-sm btn-daily-edit-compact" data-edit-id="${task.id}" title="تعديل الورد"><i class="fa-solid fa-pen"></i></button>`;
     }
 
     if (isBonus) {
-        return `<button class="btn-action-sm btn-task-off" data-id="${task.id}" title="حذف من هذا اليوم" style="font-size:0.75rem; padding:4px 8px; opacity:0.8; color:#ef4444;"><i class="fa-solid fa-trash"></i></button>`;
+        return `<button class="btn-action-sm btn-task-off btn-daily-delete" data-id="${task.id}" title="حذف من هذا اليوم"><i class="fa-solid fa-trash"></i></button>`;
     }
 
-    return `<button class="btn-action-sm btn-task-off" data-id="${task.id}" title="إيقاف لهذا اليوم" style="font-size:0.75rem; padding:4px 8px; opacity:0.6;">⏸</button>`;
+    return `<button class="btn-action-sm btn-task-off btn-daily-pause" data-id="${task.id}" title="إيقاف لهذا اليوم">⏸</button>`;
 }
 
 /**
@@ -61,13 +61,13 @@ function renderTaskControls(task, val, { compact = false } = {}) {
 
     if (isPrayerSelector(task)) {
         const pVals = APP_CONSTANTS.PRAYER_VALUES;
-        const pad = compact ? "padding:3px 8px; font-size:0.75rem;" : "";
-        const wrapStyle = compact ? "" : "margin-top:14px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.05);";
+        const btnCompactClass = compact ? " btn-prayer-compact" : "";
+        const wrapClass = compact ? "prayer-toggles" : "prayer-toggles prayer-toggles-card";
         return `
-            <div class="prayer-toggles" data-id="${task.id}" style="${wrapStyle}">
-                <button class="btn-prayer ${val === pVals.CONGREGATION ? 'active-mosque' : ''}" data-prayer-val="${pVals.CONGREGATION}" data-id="${task.id}" style="${pad}" title="صلاة جماعة / مسجد">🕌 جماعة</button>
-                <button class="btn-prayer ${val === pVals.ALONE ? 'active-home' : ''}" data-prayer-val="${pVals.ALONE}" data-id="${task.id}" style="${pad}" title="صلاة منفرد">🏠 منفرد</button>
-                <button class="btn-prayer ${val === pVals.MISSED ? 'active-none' : ''}" data-prayer-val="${pVals.MISSED}" data-id="${task.id}" style="${pad}" title="لم تُصلَّ بعد">❌ لم أصل</button>
+            <div class="${wrapClass}" data-id="${task.id}">
+                <button class="btn-prayer${btnCompactClass} ${val === pVals.CONGREGATION ? 'active-mosque' : ''}" data-prayer-val="${pVals.CONGREGATION}" data-id="${task.id}" title="صلاة جماعة / مسجد">🕌 جماعة</button>
+                <button class="btn-prayer${btnCompactClass} ${val === pVals.ALONE ? 'active-home' : ''}" data-prayer-val="${pVals.ALONE}" data-id="${task.id}" title="صلاة منفرد">🏠 منفرد</button>
+                <button class="btn-prayer${btnCompactClass} ${val === pVals.MISSED ? 'active-none' : ''}" data-prayer-val="${pVals.MISSED}" data-id="${task.id}" title="لم تُصلَّ بعد">❌ لم أصل</button>
                 ${actionBtn}
             </div>
         `;
@@ -78,43 +78,40 @@ function renderTaskControls(task, val, { compact = false } = {}) {
         const minutes = val % 60;
 
         if (compact) {
-            const timeColor = isBonus ? "#f59e0b" : "#10b981";
-            const timeBorder = isBonus ? "rgba(245,158,11,0.35)" : "rgba(16,185,129,0.3)";
-            const pomoBg = isBonus ? "rgba(245,158,11,0.12)" : "rgba(16,185,129,0.12)";
             return `
-                <div class="task-controls" data-id="${task.id}" style="display:flex; align-items:center; gap:6px;">
-                    <div style="display:flex; align-items:center; background:rgba(0,0,0,0.3); border:1px solid ${timeBorder}; border-radius:6px; padding:1px 4px;">
-                        <input type="number" class="input-time-hours" data-id="${task.id}" value="${hours}" min="0" max="24" style="width:28px; background:transparent; border:none; color:${timeColor}; font-weight:700; font-size:0.8rem; text-align:center;">
-                        <span style="font-size:0.7rem; color:${timeColor};">س</span>
+                <div class="task-controls${isBonus ? ' is-bonus' : ''}" data-id="${task.id}">
+                    <div class="time-input-pill is-compact">
+                        <input type="number" class="input-time-hours" data-id="${task.id}" value="${hours}" min="0" max="24">
+                        <span class="time-unit-short">س</span>
                     </div>
-                    <div style="display:flex; align-items:center; background:rgba(0,0,0,0.3); border:1px solid ${timeBorder}; border-radius:6px; padding:1px 4px;">
-                        <input type="number" class="input-time-minutes" data-id="${task.id}" value="${minutes}" min="0" max="59" step="5" style="width:28px; background:transparent; border:none; color:${timeColor}; font-weight:700; font-size:0.8rem; text-align:center;">
-                        <span style="font-size:0.7rem; color:${timeColor};">د</span>
+                    <div class="time-input-pill is-compact">
+                        <input type="number" class="input-time-minutes" data-id="${task.id}" value="${minutes}" min="0" max="59" step="5">
+                        <span class="time-unit-short">د</span>
                     </div>
-                    <button class="btn-step btn-pomo-trigger" data-id="${task.id}" data-name="${task.name}" style="padding:2px 6px; font-size:0.75rem; color:${timeColor}; border:1px solid ${timeBorder}; background:${pomoBg};" title="بدء مؤقت التركيز لهذه المهمة"><i class="fa-solid fa-stopwatch"></i></button>
-                    <button class="btn-step btn-step-time" data-id="${task.id}" data-time-delta="15" style="padding:2px 6px; font-size:0.75rem;" title="زيادة 15 دقيقة كبونص">+15د</button>
-                    <button class="btn-step btn-step-time" data-id="${task.id}" data-time-delta="-15" style="padding:2px 6px; font-size:0.75rem;" title="إنقاص 15 دقيقة">-15د</button>
+                    <button class="btn-step btn-pomo-trigger is-compact" data-id="${task.id}" data-name="${task.name}" title="بدء مؤقت التركيز لهذه المهمة"><i class="fa-solid fa-stopwatch"></i></button>
+                    <button class="btn-step btn-step-time is-compact" data-id="${task.id}" data-time-delta="15" title="زيادة 15 دقيقة كبونص">+15د</button>
+                    <button class="btn-step btn-step-time is-compact" data-id="${task.id}" data-time-delta="-15" title="إنقاص 15 دقيقة">-15د</button>
                     ${actionBtn}
                 </div>
             `;
         }
 
         return `
-            <div class="task-controls-area time-controls-area" data-id="${task.id}" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-                <div style="display:flex; align-items:center; gap:6px;">
-                    <div style="display:flex; align-items:center; background:rgba(0,0,0,0.4); border:1px solid var(--glass-border); border-radius:8px; padding:2px 6px;">
-                        <input type="number" class="input-time-hours" data-id="${task.id}" value="${hours}" min="0" max="24" style="width:38px; background:transparent; border:none; color:#fff; font-weight:700; font-size:0.95rem; text-align:center;">
-                        <span style="font-size:0.75rem; color:var(--text-secondary);">ساعة</span>
+            <div class="task-controls-area time-controls-area" data-id="${task.id}">
+                <div class="time-inputs-group">
+                    <div class="time-input-pill">
+                        <input type="number" class="input-time-hours" data-id="${task.id}" value="${hours}" min="0" max="24">
+                        <span class="time-unit-label">ساعة</span>
                     </div>
-                    <div style="display:flex; align-items:center; background:rgba(0,0,0,0.4); border:1px solid var(--glass-border); border-radius:8px; padding:2px 6px;">
-                        <input type="number" class="input-time-minutes" data-id="${task.id}" value="${minutes}" min="0" max="59" step="5" style="width:38px; background:transparent; border:none; color:#fff; font-weight:700; font-size:0.95rem; text-align:center;">
-                        <span style="font-size:0.75rem; color:var(--text-secondary);">دقيقة</span>
+                    <div class="time-input-pill">
+                        <input type="number" class="input-time-minutes" data-id="${task.id}" value="${minutes}" min="0" max="59" step="5">
+                        <span class="time-unit-label">دقيقة</span>
                     </div>
                 </div>
-                <div style="display:flex; align-items:center; gap:4px;">
-                    <button class="btn-step btn-pomo-trigger" data-id="${task.id}" data-name="${task.name}" style="font-size:0.8rem; padding:3px 8px; border-radius:6px; color:#10b981; border:1px solid rgba(16,185,129,0.3); background:rgba(16,185,129,0.12);" title="بدء مؤقت التركيز لهذه المهمة"><i class="fa-solid fa-stopwatch"></i></button>
-                    <button class="btn-step btn-step-time" data-id="${task.id}" data-time-delta="15" style="font-size:0.8rem; padding:3px 8px; border-radius:6px;" title="زيادة 15 دقيقة">+15د</button>
-                    <button class="btn-step btn-step-time" data-id="${task.id}" data-time-delta="-15" style="font-size:0.8rem; padding:3px 8px; border-radius:6px;" title="إنقاص 15 دقيقة">-15د</button>
+                <div class="time-actions-group">
+                    <button class="btn-step btn-pomo-trigger" data-id="${task.id}" data-name="${task.name}" title="بدء مؤقت التركيز لهذه المهمة"><i class="fa-solid fa-stopwatch"></i></button>
+                    <button class="btn-step btn-step-time" data-id="${task.id}" data-time-delta="15" title="زيادة 15 دقيقة">+15د</button>
+                    <button class="btn-step btn-step-time" data-id="${task.id}" data-time-delta="-15" title="إنقاص 15 دقيقة">-15د</button>
                     ${actionBtn}
                 </div>
             </div>
@@ -124,10 +121,10 @@ function renderTaskControls(task, val, { compact = false } = {}) {
     // Default: counter task
     if (compact) {
         return `
-            <div class="task-controls" data-id="${task.id}" style="display:flex; align-items:center; gap:6px;">
-                <button class="btn-val-minus btn-action-sm" data-id="${task.id}" style="padding:2px 8px; font-size:0.8rem;" title="تراجع / إنقاص">-</button>
-                <input type="text" class="input-count" value="${val}" readonly style="width:40px; height:26px; font-size:0.8rem; padding:0;">
-                <button class="btn-val-plus btn-action-sm" data-id="${task.id}" style="padding:2px 8px; font-size:0.8rem;" title="زيادة كبونص">+</button>
+            <div class="task-controls" data-id="${task.id}">
+                <button class="btn-val-minus btn-action-sm btn-counter-compact" data-id="${task.id}" title="تراجع / إنقاص">-</button>
+                <input type="text" class="input-count input-count-compact" value="${val}" readonly>
+                <button class="btn-val-plus btn-action-sm btn-counter-compact" data-id="${task.id}" title="زيادة كبونص">+</button>
                 ${actionBtn}
             </div>
         `;
@@ -140,7 +137,7 @@ function renderTaskControls(task, val, { compact = false } = {}) {
                 <input type="text" class="input-count" value="${val}" readonly>
                 <button class="btn-step btn-val-plus" data-id="${task.id}">+</button>
             </div>
-            <div style="display:flex; gap:6px; align-items:center;">
+            <div class="task-action-wrap">
                 ${actionBtn}
             </div>
         </div>
@@ -165,8 +162,8 @@ function renderDailyView() {
     if (datePicker && datePicker.value !== currentDateStr) datePicker.value = currentDateStr;
     if (hijriPill) {
         let tagsHtml = "";
-        if (hijri.isRamadan) tagsHtml += ` <span class="badge badge-emerald" style="font-size:0.75rem;">🌙 رمضان</span>`;
-        if (hijri.isWhiteDay) tagsHtml += ` <span class="badge badge-gold" style="font-size:0.75rem;">⭐ الأيام البيض</span>`;
+        if (hijri.isRamadan) tagsHtml += ` <span class="badge badge-emerald badge-sm">🌙 رمضان</span>`;
+        if (hijri.isWhiteDay) tagsHtml += ` <span class="badge badge-gold badge-sm">⭐ الأيام البيض</span>`;
         const hijriText = hijri.formatted || "";
         hijriPill.innerHTML = `<i class="fa-solid fa-calendar-alt gold-text"></i> ${hijriText}${tagsHtml}`;
     }
@@ -250,12 +247,12 @@ function renderDailyView() {
 
     if (activeTasks.length === 0) {
         grid.innerHTML = `
-            <div class="empty-state" style="grid-column: 1 / -1; width: 100%; text-align: center; padding: 30px 20px;">
-                <i class="fa-solid fa-calendar-check icon-lg gold-text" style="font-size: 2.5rem; color: var(--gold-primary); margin-bottom: 12px;"></i>
+            <div class="empty-state daily-empty-state">
+                <i class="fa-solid fa-calendar-check icon-lg gold-text daily-empty-icon"></i>
                 <h3>${disabledTasks.length > 0 ? 'جميع مهمات هذا اليوم موقوفة' : 'لا توجد أوراد مجدولة لهذا اليوم'}</h3>
                 <p>${disabledTasks.length > 0 ? 'يمكنك إعادة تفعيل أي مهمة من القائمة أدناه أو تفعيلها جميعاً دفعة واحدة.' : 'يمكنك إضافة ورد جديد أو اختيار يوم آخر.'}</p>
                 ${disabledTasks.length > 0 ? `
-                    <button class="btn-action-primary" id="btn-reenable-all-today" style="margin-top:16px; padding:10px 24px; font-size:0.95rem; border-radius:8px; cursor:pointer; background:var(--gold-primary); color:#000; font-weight:700; border:none; box-shadow: 0 4px 12px rgba(245,158,11,0.3);">
+                    <button class="btn-action-primary btn-reenable-all" id="btn-reenable-all-today">
                         <i class="fa-solid fa-play"></i> إعادة تفعيل جميع مهمات اليوم (${disabledTasks.length})
                     </button>
                 ` : ''}
@@ -284,6 +281,7 @@ function renderDailyView() {
         const catCard = document.createElement("div");
         catCard.className = "category-card glass-card daily-cat-card";
 
+        const isCatComplete = completedInCat.length === cat.tasks.length;
         const catHeader = document.createElement("div");
         catHeader.className = "category-card-header daily-cat-header";
         catHeader.innerHTML = `
@@ -296,10 +294,10 @@ function renderDailyView() {
                 </div>
             </div>
             <div class="flex-center gap-md">
-                <span class="badge" style="font-size:0.75rem; background:${completedInCat.length === cat.tasks.length ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.08)'}; color:${completedInCat.length === cat.tasks.length ? '#10b981' : 'var(--text-secondary)'}; border:1px solid ${completedInCat.length === cat.tasks.length ? 'rgba(16,185,129,0.4)' : 'rgba(255,255,255,0.1)'}; padding:4px 10px; border-radius:12px;">
+                <span class="badge cat-count-badge${isCatComplete ? ' is-complete' : ''}">
                     ${completedInCat.length}/${cat.tasks.length} مكتمل
                 </span>
-                <i class="fa-solid fa-chevron-down toggle-chevron" style="color:var(--text-secondary); transition:transform 0.3s ease; transform: rotate(-90deg);"></i>
+                <i class="fa-solid fa-chevron-down toggle-chevron"></i>
             </div>
         `;
 
@@ -310,8 +308,7 @@ function renderDailyView() {
         const tasksBody = document.createElement("div");
         tasksBody.className = `category-tasks-body daily-cat-body${isExpanded ? "" : " hidden"}`;
 
-        const chevronTransform = isExpanded ? "rotate(0deg)" : "rotate(-90deg)";
-        catHeader.querySelector(".toggle-chevron").style.transform = chevronTransform;
+        catHeader.querySelector(".toggle-chevron")?.classList.toggle("is-expanded", isExpanded);
 
         catHeader.addEventListener("click", () => {
             const isHidden = tasksBody.classList.contains("hidden");
@@ -322,8 +319,7 @@ function renderDailyView() {
                 tasksBody.classList.add("hidden");
                 window.expandedCategoryNames.delete(catName);
             }
-            const chevron = catHeader.querySelector(".toggle-chevron");
-            if (chevron) chevron.style.transform = isHidden ? "rotate(0deg)" : "rotate(-90deg)";
+            catHeader.querySelector(".toggle-chevron")?.classList.toggle("is-expanded", isHidden);
         });
 
         // 1) Render Pending Tasks as full .task-card elements inside pendingGrid
@@ -345,12 +341,12 @@ function renderDailyView() {
                 card.setAttribute("data-task-id", task.id);
                 
                 const iconHtml = getCategoryIconHtml(task);
-                const bonusBadge = isBonus ? `<span class="tag-badge" style="font-size:0.7rem; background:rgba(245,158,11,0.2); color:#f59e0b; border:1px solid rgba(245,158,11,0.4);">بونص</span>` : "";
+                const bonusBadge = isBonus ? `<span class="tag-badge tag-bonus">بونص</span>` : "";
                 const isFastingTask = task.category === "صوم" || (task.schedule || "").includes("WhiteDays") || (task.name && (task.name.includes("صيام") || task.name.includes("صوم")));
                 const curDayAbbrev = getDayOfWeekAbbrev(currentDateStr);
                 const curHijri = getHijriDateDetails(currentDateStr);
                 const isCoincidence = isFastingTask && (task.schedule || "").includes("WhiteDays") && (curDayAbbrev === "Mon" || curDayAbbrev === "Thu") && curHijri.isWhiteDay && !curHijri.isRamadan;
-                const coincidenceBadge = isCoincidence ? `<span class="tag-badge" style="font-size:0.7rem; background:rgba(16,185,129,0.2); color:#10b981; border:1px solid rgba(16,185,129,0.4); margin-right:4px;">اجتماع فضيلتين: ${curDayAbbrev === "Mon" ? "الإثنين" : "الخميس"} والبيض</span>` : "";
+                const coincidenceBadge = isCoincidence ? `<span class="tag-badge tag-coincidence">اجتماع فضيلتين: ${curDayAbbrev === "Mon" ? "الإثنين" : "الخميس"} والبيض</span>` : "";
                 const rawTarget = typeof getTaskDayTarget === "function" ? getTaskDayTarget(task, currentDateStr) : (task.target || 0);
                 const unit = getTaskUnit(task);
                 const targetDisplay = rawTarget > 0 ? `(${rawTarget} ${unit})` : '';
@@ -415,27 +411,27 @@ function renderDailyView() {
                     targetStr = (!isBonus && target > 0) ? `${val}/${target} ${unitLabel}` : `${val} ${unitLabel}`.trim();
                 }
                 const progressPct = target > 0 ? Math.round((val / target) * 100) : (val > 0 ? 100 : 0);
-                const barColor = (isBonus || overTarget) ? "#f59e0b" : "#10b981";
+                const isGoldBar = isBonus || overTarget;
                 const minControlsHtml = renderTaskControls(task, val, { compact: true });
                 const isFastingTask = task.category === "صوم" || (task.schedule || "").includes("WhiteDays") || (task.name && (task.name.includes("صيام") || task.name.includes("صوم")));
                 const curDayAbbrev = getDayOfWeekAbbrev(currentDateStr);
                 const curHijri = getHijriDateDetails(currentDateStr);
                 const isCoincidence = isFastingTask && (task.schedule || "").includes("WhiteDays") && (curDayAbbrev === "Mon" || curDayAbbrev === "Thu") && curHijri.isWhiteDay && !curHijri.isRamadan;
-                const coincidenceBadge = isCoincidence ? `<span class="tag-badge" style="font-size:0.7rem; background:rgba(16,185,129,0.2); color:#10b981; border:1px solid rgba(16,185,129,0.4); margin-right:4px;">اجتماع فضيلتين</span>` : "";
-                const bonusBadge = isBonus ? `<span class="tag-badge" style="font-size:0.7rem; background:rgba(245,158,11,0.2); color:#f59e0b; border:1px solid rgba(245,158,11,0.4); margin-right:4px;">بونص</span>` : "";
+                const coincidenceBadge = isCoincidence ? `<span class="tag-badge tag-coincidence">اجتماع فضيلتين</span>` : "";
+                const bonusBadge = isBonus ? `<span class="tag-badge tag-bonus">بونص</span>` : "";
 
                 pill.innerHTML = `
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-                        <div style="display:flex; align-items:center; gap:8px; cursor:pointer;" data-edit-id="${task.id}" title="انقر لتعديل الورد">
-                            <span style="color:${isBonus ? '#f59e0b' : '#10b981'};">${iconHtml}</span>
-                            <strong style="color:#fff; font-size:0.9rem;">${task.name}</strong> ${bonusBadge}${coincidenceBadge}
-                            <span class="task-target-str" style="font-size:0.8rem; color:${isBonus ? '#f59e0b' : '#10b981'}; font-weight:700;">— ${targetStr}</span>
-                            <span class="over-target-badge-container">${overTarget ? '<span style="font-size:0.75rem; color:#f59e0b; background:rgba(245,158,11,0.15); padding:2px 6px; border-radius:8px;">⭐ تجاوز الهدف</span>' : ''}</span>
+                    <div class="daily-pill-row">
+                        <div class="daily-pill-main" data-edit-id="${task.id}" title="انقر لتعديل الورد">
+                            <span class="daily-pill-icon">${iconHtml}</span>
+                            <strong class="daily-pill-name">${task.name}</strong> ${bonusBadge}${coincidenceBadge}
+                            <span class="task-target-str">— ${targetStr}</span>
+                            <span class="over-target-badge-container">${overTarget ? '<span class="over-target-badge">⭐ تجاوز الهدف</span>' : ''}</span>
                         </div>
                         ${minControlsHtml}
                     </div>
-                    <div class="task-progress-bar-bg" style="height:4px; margin-top:4px; background:rgba(255,255,255,0.06); border-radius:4px; overflow:hidden;">
-                        <div class="task-progress-bar-fill" style="width:${Math.min(100, progressPct)}%; height:100%; background:${barColor}; border-radius:4px; transition:width 0.3s ease;"></div>
+                    <div class="task-progress-bar-bg">
+                        <div class="task-progress-bar-fill${isGoldBar ? ' is-gold' : ''}" style="width:${Math.min(100, progressPct)}%;"></div>
                     </div>
                 `;
                 completedSection.appendChild(pill);
@@ -466,21 +462,19 @@ function renderDisabledSection(grid, disabledTasks) {
     });
 
     const disabledSection = document.createElement("div");
-    disabledSection.className = "disabled-tasks-section";
     disabledSection.className = "disabled-tasks-section daily-disabled-section";
-    disabledSection.innerHTML = `<p style="font-size:0.85rem; color:#94a3b8; margin: 12px 0 10px; padding-right:4px; font-weight:600;"><i class="fa-solid fa-pause-circle"></i> مهمات موقوفة لهذا اليوم (${disabledTasks.length}):</p>`;
+    disabledSection.innerHTML = `<p class="daily-disabled-title"><i class="fa-solid fa-pause-circle"></i> مهمات موقوفة لهذا اليوم (${disabledTasks.length}):</p>`;
 
     const disabledGrid = document.createElement("div");
     disabledGrid.className = "disabled-tasks-grid daily-disabled-grid";
 
     sortedDisabled.forEach(task => {
         const pill = document.createElement("div");
-        pill.className = "task-item-minimal glass-card";
         pill.className = "task-item-minimal daily-disabled-pill";
         const iconHtml = getCategoryIconHtml(task);
         pill.innerHTML = `
-            <span style="opacity:0.85; font-size:0.9rem; color:#cbd5e1;">${iconHtml} ${task.name}</span>
-            <button class="btn-action-sm" data-reenable-id="${task.id}" style="font-size:0.8rem; padding:4px 12px; background:rgba(16,185,129,0.15); color:#10b981; border:1px solid rgba(16,185,129,0.3); border-radius:6px; cursor:pointer;">
+            <span class="daily-disabled-name">${iconHtml} ${task.name}</span>
+            <button class="btn-action-sm btn-reenable-task" data-reenable-id="${task.id}">
                 <i class="fa-solid fa-play"></i> إعادة تفعيل
             </button>
         `;
@@ -777,14 +771,13 @@ function updateTaskCardInPlace(taskId, val, task = null) {
     const isBonus = card.classList.contains("is-bonus-card")
         || (tp && typeof tp === "object" && tp.status !== undefined ? tp.status === "bonus" : (typeof ScheduleEngine !== "undefined" ? ScheduleEngine.isBonusTaskForDate(task, curDate, appData, val) : Boolean(task.isBonus)));
     const overTarget = !isBonus && target > 0 && val > target;
-    const barColor = (isBonus || overTarget) ? "#f59e0b" : "#10b981";
 
     // 1. Update progress bar fill
     const progressBar = card.querySelector(".task-progress-bar-fill");
     if (progressBar) {
         progressBar.style.width = `${Math.min(100, progressPct)}%`;
         if (card.classList.contains("task-item-minimal")) {
-            progressBar.style.background = barColor;
+            progressBar.classList.toggle("is-gold", isBonus || overTarget);
         }
     }
 
@@ -830,7 +823,7 @@ function updateTaskCardInPlace(taskId, val, task = null) {
 
     const overTargetEl = card.querySelector(".over-target-badge-container");
     if (overTargetEl) {
-        overTargetEl.innerHTML = overTarget ? '<span style="font-size:0.75rem; color:#f59e0b; background:rgba(245,158,11,0.15); padding:2px 6px; border-radius:8px;">⭐ تجاوز الهدف</span>' : '';
+        overTargetEl.innerHTML = overTarget ? '<span class="over-target-badge">⭐ تجاوز الهدف</span>' : '';
     }
 
     // 6. Update summary scores in real time

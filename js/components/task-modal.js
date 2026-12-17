@@ -36,9 +36,7 @@ export function updateDailyTargetsUIState() {
 
     if (badge) {
         badge.textContent = `${activeCount} / 7 أيام نشطة`;
-        badge.style.background = activeCount > 0 ? "rgba(16, 185, 129, 0.15)" : "rgba(239, 68, 68, 0.15)";
-        badge.style.color = activeCount > 0 ? "#34d399" : "#f87171";
-        badge.style.borderColor = activeCount > 0 ? "rgba(16, 185, 129, 0.25)" : "rgba(239, 68, 68, 0.25)";
+        badge.classList.toggle("is-empty", activeCount === 0);
     }
 
     if (chkAll) {

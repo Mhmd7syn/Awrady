@@ -601,9 +601,15 @@
     padding: 2px 8px;
     border-radius: 10px;
     background: rgba(16, 185, 129, 0.15);
-    color: #34d399;
+    color: var(--emerald-primary);
     border: 1px solid rgba(16, 185, 129, 0.25);
     transition: all 0.2s ease;
+}
+
+.daily-targets-badge.is-empty {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--danger-primary);
+    border-color: rgba(239, 68, 68, 0.25);
 }
 
 .daily-targets-header-actions {
@@ -868,6 +874,105 @@
 .qa-task-row:hover {
     background: rgba(255, 255, 255, 0.08);
     border-color: rgba(255, 255, 255, 0.15);
+}
+
+.qa-empty-state {
+    text-align: center;
+    padding: 24px 0;
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+}
+
+.qa-empty-icon {
+    margin-left: 6px;
+    opacity: 0.6;
+}
+
+.qa-type-badge {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.qa-type-badge.is-scheduled {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--emerald-primary);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.qa-type-badge.is-archived {
+    background: rgba(239, 68, 68, 0.15);
+    color: var(--danger-primary);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.qa-type-badge.is-onetime {
+    background: rgba(59, 130, 246, 0.15);
+    color: #60a5fa;
+    border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.qa-task-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+}
+
+.qa-task-icon {
+    font-size: 1.15rem;
+    color: var(--gold-primary);
+    width: 26px;
+    text-align: center;
+    flex-shrink: 0;
+}
+
+.qa-task-info {
+    min-width: 0;
+    overflow: hidden;
+}
+
+.qa-task-title-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.qa-task-name {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #f8fafc;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.qa-task-cat {
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+}
+
+.qa-task-action {
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.qa-btn-added {
+    background: rgba(16, 185, 129, 0.12);
+    color: var(--emerald-primary);
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    font-size: 0.78rem;
+    padding: 5px 10px;
+    border-radius: 8px;
+    cursor: default;
+}
+
+.qa-btn-pick {
+    font-size: 0.78rem;
+    padding: 5px 12px;
+    border-radius: 8px;
 }
 
 /* Pomodoro Focus Modal */
