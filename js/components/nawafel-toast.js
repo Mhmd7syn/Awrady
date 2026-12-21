@@ -127,7 +127,7 @@ export function savePrayerExtras(autoClose = false) {
                 azkar: tempAzkarChecked
             };
 
-            log._dirty = true;
+            AppState.markExtrasDirty(curDateStr);
 
             const sunnahId = APP_CONSTANTS.TASK_IDS.SUNNAH;
             const azkarId = APP_CONSTANTS.TASK_IDS.PRAYER_AZKAR;
@@ -182,7 +182,7 @@ export function removePrayerExtras(prayerTaskId) {
         }
     }
     delete log.prayerExtras[prayerTaskId];
-    log._dirty = true;
+    AppState.markExtrasDirty(curDateStr);
     saveData();
     renderDailyView();
 }

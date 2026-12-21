@@ -176,13 +176,41 @@ export const AppState = {
     },
 
     /**
+     * Mark prayer extras as modified (dirty) on a given date
+     */
+    markExtrasDirty(dateStr, timestamp = Date.now()) {
+        const log = this.ensureDayRecord(dateStr);
+        if (!log) return;
+        log._dirtyExtras = true;
+        log._dirtyExtrasTimestamp = timestamp;
+        log._dirty = true;
+        if (typeof ScoringEngine !== "undefined" && ScoringEngine.invalidateScoreCache) {
+            ScoringEngine.invalidateScoreCache(dateStr, _appData);
+        }
+    },
+
+    /**
+     * Clear dirty state for prayer extras on a given date
+     */
+    clearExtrasDirty(dateStr) {
+        const log = _appData.logs?.[dateStr];
+        if (!log) return;
+        delete log._dirtyExtras;
+        delete log._dirtyExtrasTimestamp;
+        const hasDirtyTasks = Boolean(log._dirtyTasks && Object.keys(log._dirtyTasks).length > 0);
+        log._dirty = hasDirtyTasks;
+    },
+
+    /**
      * Clear dirty state for a task on a given date
      */
     clearTaskDirty(dateStr, taskId) {
         const log = _appData.logs?.[dateStr];
         if (!log || !log._dirtyTasks) return;
         delete log._dirtyTasks[taskId];
-        log._dirty = Object.keys(log._dirtyTasks).length > 0;
+        const hasDirtyTasks = Object.keys(log._dirtyTasks).length > 0;
+        const hasDirtyExtras = Boolean(log._dirtyExtras || log._dirtyExtrasTimestamp);
+        log._dirty = hasDirtyTasks || hasDirtyExtras;
     },
 
     /**
@@ -191,7 +219,9 @@ export const AppState = {
     isDayDirty(dateStr) {
         const log = _appData.logs?.[dateStr];
         if (!log) return false;
-        return Boolean(log._dirty || (log._dirtyTasks && Object.keys(log._dirtyTasks).length > 0));
+        const hasDirtyTasks = Boolean(log._dirtyTasks && Object.keys(log._dirtyTasks).length > 0);
+        const hasDirtyExtras = Boolean(log._dirtyExtras || log._dirtyExtrasTimestamp);
+        return Boolean(log._dirty || hasDirtyTasks || hasDirtyExtras);
     },
 
     /**
