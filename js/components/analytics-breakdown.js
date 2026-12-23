@@ -36,13 +36,13 @@ function getTaskStatusKey(task) {
  * Returns activeTimes, scheduledDaysCount, effectiveTotalDays, consistencyPct, taskTotalHours, and formattedHours.
  */
 function calculateTaskStatsForDates(task, allDates) {
+    const appData = AppState.getAppData();
     let activeTimes = 0;
     let sumRatio = 0;
     let scheduledDaysCount = 0;
     let taskTotalHours = 0;
 
     const statusKey = getTaskStatusKey(task);
-    const data = (typeof appData !== "undefined" && appData) ? appData : AppState.getAppData();
 
     const computeTaskHours = (taskObj, val, date) => {
         if (val <= 0) return 0;
@@ -59,15 +59,15 @@ function calculateTaskStatsForDates(task, allDates) {
     };
 
     (allDates || []).forEach(d => {
-        const log = (data && data.logs && data.logs[d]) ? data.logs[d] : null;
+        const log = (appData && appData.logs && appData.logs[d]) ? appData.logs[d] : null;
         const val = Number(log?.taskProgress?.[task.id]?.achieved) || 0;
-        const isDeactivated = (typeof ScheduleEngine !== "undefined") ? ScheduleEngine.isTaskDisabledForDate(task, log, data) : false;
+        const isDeactivated = (typeof ScheduleEngine !== "undefined") ? ScheduleEngine.isTaskDisabledForDate(task, log, appData) : false;
         const isExplicitBonus = Boolean(task.isBonus);
 
         let isScheduled = false;
         if (statusKey === "scheduled" && !isExplicitBonus && !(isDeactivated && val === 0)) {
             isScheduled = (typeof ScheduleEngine !== "undefined")
-                ? ScheduleEngine.isTaskScheduledForDate(task, d, data, val)
+                ? ScheduleEngine.isTaskScheduledForDate(task, d, appData, val)
                 : false;
         }
 
@@ -154,6 +154,7 @@ function renderTaskRankings(allDates) {
 
     const renderEmpty = () => `<div class="ranking-empty-state"><i class="fa-regular fa-calendar-xmark"></i> <span>لا توجد أوراد مجدولة كافية في هذه الفترة</span></div>`;
 
+    const appData = AppState.getAppData();
     if (!appData || !appData.tasks || !Array.isArray(appData.tasks)) {
         if (elTopContainer) elTopContainer.innerHTML = renderEmpty();
         if (elLowestContainer) elLowestContainer.innerHTML = renderEmpty();
@@ -234,7 +235,8 @@ function renderTaskBreakdown(allDates) {
     setupAnalyticsFilters();
 
     // 1. Collect all valid tasks: current active tasks + archived + onetime
-    const allTasksList = [...(appData.tasks || [])];
+    const appData = AppState.getAppData();
+    const allTasksList = [...(appData?.tasks || [])];
 
     // 2. Update status filter badges count
     const counts = {

@@ -70,9 +70,8 @@ class ScheduleEngine {
             // Priority 1: Ramadan - obligatory fasting suppresses voluntary fasting tasks
             if (hijriInfo.isRamadan) {
                 const isDedicatedRamadanTask = task.name && task.name.includes("رمضان");
-                if (!isDedicatedRamadanTask) {
-                    return false;
-                }
+                if (isDedicatedRamadanTask) return true;
+                return false;
             }
 
             // Priority 2: White Days (13, 14, 15 Hijri)
@@ -95,11 +94,8 @@ class ScheduleEngine {
                 }
             }
 
-            // Priority 2: Regular Monday / Thursday voluntary fasting
+            // Priority 3: Regular voluntary fasting (fall through to standard dailyTargets / weekday rules)
             if (sched.includes("WhiteDays")) return false;
-            if (sched === "Everyday" || sched === "") return true;
-
-            return sched.includes(dayAbbrev);
         }
 
         if (typeof isEverydayOrSpecificDaysSchedule === "function" && isEverydayOrSpecificDaysSchedule(sched)) {

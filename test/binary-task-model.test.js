@@ -5,6 +5,7 @@ import { ScoringEngine } from '../js/core/scoring-engine.js';
 import { isEverydayOrSpecificDaysSchedule, isDailyScheduledTask, isUnscheduledTask, getTaskDayTarget } from '../js/core/task-rules.js';
 import { awradyAPI } from '../js/api.js';
 import { getTaskStatusKey, calculateTaskStatsForDates } from '../js/components/analytics-breakdown.js';
+import { AppState } from '../js/core/state.js';
 
 test('ScheduleEngine: Unscheduled task is never scheduled on any date', () => {
     const task = { id: 'u1', schedule: 'Unscheduled', target: 10 };
@@ -215,33 +216,25 @@ test('AnalyticsBreakdown: getTaskStatusKey returns binary scheduled vs unschedul
 
 test('AnalyticsBreakdown: calculateTaskStatsForDates reflects actual active days for unscheduled tasks without 1-day clamping', () => {
     const unscheduledTask = { id: 'u_stats', schedule: 'Unscheduled', target: 2, unit: 'عدد' };
-    const prevAppData = globalThis.appData;
-    globalThis.appData = {
-        tasks: [unscheduledTask],
-        logs: {
-            '2026-11-20': { taskProgress: { u_stats: { achieved: 2 } } },
-            '2026-11-21': { taskProgress: { u_stats: { achieved: 1 } } },
-            '2026-11-22': { taskProgress: { u_stats: { achieved: 0 } } }
-        }
-    };
-    try {
-        const stats = calculateTaskStatsForDates(unscheduledTask, ['2026-11-20', '2026-11-21', '2026-11-22']);
-        assert.equal(stats.scheduledDaysCount, 0);
-        assert.equal(stats.activeTimes, 2);
-        assert.equal(stats.effectiveTotalDays, 2);
-        assert.equal(stats.consistencyPct, 75);
+    AppState.resetState([unscheduledTask]);
+    AppState.ensureDayRecord('2026-11-20');
+    AppState.ensureDayRecord('2026-11-21');
+    AppState.ensureDayRecord('2026-11-22');
+    const logs = AppState.getAppData().logs;
+    logs['2026-11-20'].taskProgress.u_stats = { achieved: 2 };
+    logs['2026-11-21'].taskProgress.u_stats = { achieved: 1 };
+    logs['2026-11-22'].taskProgress.u_stats = { achieved: 0 };
 
-        const emptyStats = calculateTaskStatsForDates(unscheduledTask, ['2026-11-22']);
-        assert.equal(emptyStats.activeTimes, 0);
-        assert.equal(emptyStats.effectiveTotalDays, 0);
-        assert.equal(emptyStats.consistencyPct, 0);
-    } finally {
-        if (prevAppData === undefined) {
-            delete globalThis.appData;
-        } else {
-            globalThis.appData = prevAppData;
-        }
-    }
+    const stats = calculateTaskStatsForDates(unscheduledTask, ['2026-11-20', '2026-11-21', '2026-11-22']);
+    assert.equal(stats.scheduledDaysCount, 0);
+    assert.equal(stats.activeTimes, 2);
+    assert.equal(stats.effectiveTotalDays, 2);
+    assert.equal(stats.consistencyPct, 75);
+
+    const emptyStats = calculateTaskStatsForDates(unscheduledTask, ['2026-11-22']);
+    assert.equal(emptyStats.activeTimes, 0);
+    assert.equal(emptyStats.effectiveTotalDays, 0);
+    assert.equal(emptyStats.consistencyPct, 0);
 });
 
 test('ScheduleEngine: transitioning task between Scheduled and Unscheduled updates schedule & visibility', () => {

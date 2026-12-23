@@ -12,16 +12,6 @@ import { AppState } from '../core/state.js';
 import { saveData } from '../core/store.js';
 import { awradyAPI } from '../api.js';
 
-const WEEKLY_WEEKDAYS = [
-    { key: "Sat", ar: "السبت" },
-    { key: "Sun", ar: "الأحد" },
-    { key: "Mon", ar: "الإثنين" },
-    { key: "Tue", ar: "الثلاثاء" },
-    { key: "Wed", ar: "الأربعاء" },
-    { key: "Thu", ar: "الخميس" },
-    { key: "Fri", ar: "الجمعة" }
-];
-
 let weeklyModalOptions = {
     excludeDaily: false,
     selectedCategories: null
@@ -29,19 +19,6 @@ let weeklyModalOptions = {
 
 let weeklySheetPendingChanges = {};
 let weeklySheetInitialValues = {};
-
-/**
- * Returns estimated minutes per unit for a task
- * @param {Object} task
- * @returns {number}
- */
-function getTaskMinutesPerUnit(task) {
-    if (!task) return 60;
-    if (typeof isTimeTask === "function" && isTimeTask(task)) return 60;
-    const cat = APP_CONSTANTS.CATEGORIES.find(c => c.name === task.category);
-    const sub = (cat && task.subcategory) ? cat.subcategories?.find(s => s.name === task.subcategory) : null;
-    return sub?.defaultEstimatedMinutes || cat?.defaultEstimatedMinutes || 5;
-}
 
 /**
  * Resolves configured target for a task on a specific weekday in its normal category unit
@@ -76,7 +53,7 @@ function getTaskWeightedHours(task, targetVal) {
     if (typeof isTimeTask === "function" && isTimeTask(task)) {
         return targetVal;
     }
-    const minsPerUnit = getTaskMinutesPerUnit(task);
+    const minsPerUnit = ScoringEngine.getTaskWeightMinutes(task);
     const totalMins = targetVal > 30 ? minsPerUnit : (minsPerUnit * targetVal);
     return totalMins / 60;
 }
@@ -261,7 +238,7 @@ function renderWeeklyMatrixTable() {
                     <th class="col-cat">التصنيف</th>
     `;
 
-    WEEKLY_WEEKDAYS.forEach(d => {
+    APP_CONSTANTS.WEEKDAYS.forEach(d => {
         tableHtml += `
             <th style="min-width:68px;">
                 <div>${d.ar}</div>
@@ -289,13 +266,13 @@ function renderWeeklyMatrixTable() {
 
     const rowTargetTotals = {};
     const colWeightedHours = {};
-    WEEKLY_WEEKDAYS.forEach(d => { colWeightedHours[d.key] = 0; });
+    APP_CONSTANTS.WEEKDAYS.forEach(d => { colWeightedHours[d.key] = 0; });
     let grandTotalWeightedHours = 0;
 
     // First pass: compute all row target sums and column weighted hours
     tasks.forEach(t => {
         let taskTargetSum = 0;
-        WEEKLY_WEEKDAYS.forEach(d => {
+        APP_CONSTANTS.WEEKDAYS.forEach(d => {
             const changeKey = `${t.id}:${d.key}`;
             let targetVal;
             if (weeklySheetPendingChanges[changeKey] !== undefined) {
@@ -330,7 +307,7 @@ function renderWeeklyMatrixTable() {
                 </td>
         `;
 
-        WEEKLY_WEEKDAYS.forEach(d => {
+        APP_CONSTANTS.WEEKDAYS.forEach(d => {
             const changeKey = `${t.id}:${d.key}`;
             const currentTargetVal = (weeklySheetPendingChanges[changeKey] !== undefined)
                 ? Number(weeklySheetPendingChanges[changeKey])
@@ -371,7 +348,7 @@ function renderWeeklyMatrixTable() {
                     <td class="col-cat"></td>
     `;
 
-    WEEKLY_WEEKDAYS.forEach(d => {
+    APP_CONSTANTS.WEEKDAYS.forEach(d => {
         const dWeightedSum = colWeightedHours[d.key] || 0;
         tableHtml += `
             <td>
@@ -515,7 +492,7 @@ async function saveWeeklyMatrix() {
             task.dailyTargets = {};
         }
 
-        WEEKLY_WEEKDAYS.forEach(d => {
+        APP_CONSTANTS.WEEKDAYS.forEach(d => {
             const chgKey = `${task.id}:${d.key}`;
             const targetVal = weeklySheetPendingChanges[chgKey] !== undefined
                 ? Number(weeklySheetPendingChanges[chgKey])
@@ -524,7 +501,7 @@ async function saveWeeklyMatrix() {
         });
 
         // Determine active days
-        const activeDays = WEEKLY_WEEKDAYS.filter(d => (task.dailyTargets[d.key] || 0) > 0).map(d => d.key);
+        const activeDays = APP_CONSTANTS.WEEKDAYS.filter(d => (task.dailyTargets[d.key] || 0) > 0).map(d => d.key);
         if (activeDays.length === 7 || activeDays.length === 0) {
             task.schedule = "Everyday";
         } else {

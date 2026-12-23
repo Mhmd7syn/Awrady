@@ -7,15 +7,10 @@ import { ScheduleEngine } from '../core/schedule-engine.js';
 import { isUnscheduledTask } from '../core/task-rules.js';
 import { getCategoryIconHtml } from './category-manager.js';
 import { openTaskModal } from './task-modal.js';
+import { addBonusTaskToDate } from './task-manager.js';
 
 let _qaCurrentFilter = "all";
 let _quickAddInitialized = false;
-
-const addBonusTaskToDate = (taskId, dateStr) => {
-    if (typeof window !== "undefined" && typeof window.addBonusTaskToDate === "function") {
-        window.addBonusTaskToDate(taskId, dateStr);
-    }
-};
 
 export function initQuickAddModal() {
     if (_quickAddInitialized) return;
