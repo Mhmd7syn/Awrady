@@ -525,25 +525,9 @@ async function saveWeeklyMatrix() {
         localStorage.setItem(backupKey, JSON.stringify(backup));
     } catch (_) {}
 
-    // Update target snapshot in current date log so UI and scoring reflect the changes immediately
-    const curDate = AppState.getCurrentDate();
-    if (curDate && dataStore.logs?.[curDate]) {
-        const curLog = dataStore.logs[curDate];
-        if (curLog.taskProgress) {
-            modifiedTasks.forEach(task => {
-                if (curLog.taskProgress[task.id]) {
-                    const newNorm = getTaskNormalizedTarget(task, curDate);
-                    curLog.taskProgress[task.id].target = newNorm;
-                    if (!curLog._dirtyTasks) curLog._dirtyTasks = {};
-                    curLog._dirtyTasks[task.id] = Date.now();
-                    curLog._dirty = true;
-                }
-            });
-            if (typeof ScoringEngine !== "undefined" && ScoringEngine.invalidateScoreCache) {
-                ScoringEngine.invalidateScoreCache(curDate, dataStore);
-            }
-        }
-    }
+    // Do NOT mutate already-saved daily_progress records (appData.logs).
+    // Existing saved day records must remain untouched; only newly created daily_progress
+    // records will automatically use the updated task configuration.
 
     // 1. Save local state
     if (typeof saveData === "function") {
