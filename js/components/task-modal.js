@@ -456,31 +456,9 @@ export function saveTaskFromModal() {
         } catch (_) {}
     }
 
-    // Update target snapshot in current date log
-    const dayLog = appData.logs?.[selectedDate];
-    if (savedTask && dayLog?.taskProgress?.[savedTask.id]) {
-        const tp = dayLog.taskProgress[savedTask.id];
-        if (savedTask.schedule === APP_CONSTANTS.SCHEDULE_TYPES.UNSCHEDULED) {
-            const achievedVal = Number(tp.achieved) || 0;
-            if (achievedVal <= 0 && tp.status !== "bonus") {
-                delete dayLog.taskProgress[savedTask.id];
-            } else {
-                tp.status = "bonus";
-                tp.target = 0;
-            }
-        } else {
-            const newNorm = (typeof getTaskNormalizedTarget === "function")
-                ? getTaskNormalizedTarget(savedTask, selectedDate)
-                : effectiveTarget;
-            tp.target = newNorm;
-        }
-        if (!dayLog._dirtyTasks) dayLog._dirtyTasks = {};
-        dayLog._dirtyTasks[savedTask.id] = Date.now();
-        dayLog._dirty = true;
-        if (typeof ScoringEngine !== "undefined" && ScoringEngine.invalidateScoreCache) {
-            ScoringEngine.invalidateScoreCache(selectedDate, appData);
-        }
-    }
+    // Do NOT mutate already-saved daily_progress records (appData.logs).
+    // Existing saved day records must remain untouched; only newly created daily_progress
+    // records will automatically use the updated task configuration.
 
     closeTaskModal();
 
