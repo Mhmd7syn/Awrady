@@ -1,9 +1,8 @@
 /**
- * Pomodoro alerts: keep-alive audio, chime, notification, title blink
+ * Pomodoro alerts: chime, notification, title blink
  */
 
 let _audioContext = null;
-let _keepAliveNode = null;
 let _originalDocTitle = (typeof document !== "undefined" ? document.title : "");
 let _titleBlinkInterval = null;
 let _titleBlinkFocusHandler = null;
@@ -32,57 +31,6 @@ function ensureAudioUnlocked(e) {
         console.warn("[Pomodoro] Audio unlock warning:", err);
         return false;
     }
-}
-
-/**
- * Start inaudible audio stream to exempt tab from background throttling & sleep
- * Chromium & Firefox exempt tabs actively playing audio from aggressive power saving.
- */
-function startAudioKeepalive() {
-    ensureAudioUnlocked();
-    stopAudioKeepalive();
-    try {
-        const ctx = _audioContext;
-        if (!ctx) return;
-        if (ctx.state === "suspended") {
-            ctx.resume().catch(() => {});
-        }
-
-        // Sub-audible oscillator at 1Hz with microscopic gain (0.00005)
-        // Completely silent to humans, but registers with the browser as active media playback.
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(1, ctx.currentTime);
-        gain.gain.setValueAtTime(0.00005, ctx.currentTime);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-
-        _keepAliveNode = { osc, gain };
-    } catch (e) {
-        console.warn("[Pomodoro] Keepalive error:", e);
-    }
-}
-
-/**
- * Stop inaudible background audio stream
- */
-function stopAudioKeepalive() {
-    try {
-        if (_keepAliveNode) {
-            const { osc, gain } = _keepAliveNode;
-            if (osc) {
-                try { osc.stop(); } catch (e) {}
-                try { osc.disconnect(); } catch (e) {}
-            }
-            if (gain) {
-                try { gain.disconnect(); } catch (e) {}
-            }
-            _keepAliveNode = null;
-        }
-    } catch (e) {}
 }
 
 /**
@@ -353,8 +301,6 @@ function dispatchFiveMinuteWarning(options = {}) {
 
 if (typeof window !== "undefined") {
     window.ensureAudioUnlocked = ensureAudioUnlocked;
-    window.startAudioKeepalive = startAudioKeepalive;
-    window.stopAudioKeepalive = stopAudioKeepalive;
     window.requestPomoNotificationPermission = requestPomoNotificationPermission;
     window.restoreDocumentTitle = restoreDocumentTitle;
     window.dispatchSystemNotification = dispatchSystemNotification;
@@ -368,8 +314,6 @@ if (typeof window !== "undefined") {
 
 export {
     ensureAudioUnlocked,
-    startAudioKeepalive,
-    stopAudioKeepalive,
     requestPomoNotificationPermission,
     restoreDocumentTitle,
     dispatchSystemNotification,

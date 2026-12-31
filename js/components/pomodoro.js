@@ -10,8 +10,6 @@ import { AppState } from '../core/state.js';
 import { saveData } from '../core/store.js';
 import {
     ensureAudioUnlocked,
-    startAudioKeepalive,
-    stopAudioKeepalive,
     requestPomoNotificationPermission,
     restoreDocumentTitle,
     dispatchSystemNotification,
@@ -36,7 +34,6 @@ const PomodoroTimer = {
     restMinutes: APP_CONSTANTS.POMODORO_DEFAULTS.REST_MINUTES,
     originalTitle: "",
     audioContext: null,
-    keepAliveNode: null,
     worker: null,
     titleBlinkInterval: null,
     hasFiredFiveMinWarning: false
@@ -63,9 +60,6 @@ function registerGestureAudioUnlock() {
         if (e && !e.isTrusted) return;
         cleanupGestureAudioUnlock();
         ensureAudioUnlocked(e);
-        if (PomodoroTimer.isRunning && !PomodoroTimer.keepAliveNode) {
-            startAudioKeepalive();
-        }
     };
 
     document.addEventListener("pointerdown", gestureUnlockHandler, { capture: true, once: true });
@@ -473,16 +467,44 @@ function getPomoWorker() {
     try {
         const workerBlob = new Blob([`
             let tickId = null;
+            let warningTimeoutId = null;
+            let endTimeoutId = null;
+
+            function clearTimers() {
+                if (tickId) {
+                    clearInterval(tickId);
+                    tickId = null;
+                }
+                if (warningTimeoutId) {
+                    clearTimeout(warningTimeoutId);
+                    warningTimeoutId = null;
+                }
+                if (endTimeoutId) {
+                    clearTimeout(endTimeoutId);
+                    endTimeoutId = null;
+                }
+            }
+
             self.onmessage = function(e) {
                 if (!e.data) return;
                 if (e.data.action === "start") {
-                    if (tickId) clearInterval(tickId);
+                    clearTimers();
                     tickId = setInterval(function() {
                         self.postMessage({ type: "tick", now: Date.now() });
                     }, 1000);
+
+                    if (typeof e.data.warningAt === "number" && Number.isFinite(e.data.warningAt) && e.data.warningAt > Date.now()) {
+                        warningTimeoutId = setTimeout(function() {
+                            self.postMessage({ type: "warning", now: Date.now() });
+                        }, Math.max(0, e.data.warningAt - Date.now()));
+                    }
+                    if (typeof e.data.targetEndTime === "number" && Number.isFinite(e.data.targetEndTime) && e.data.targetEndTime > Date.now()) {
+                        endTimeoutId = setTimeout(function() {
+                            self.postMessage({ type: "complete", now: Date.now() });
+                        }, Math.max(0, e.data.targetEndTime - Date.now()));
+                    }
                 } else if (e.data.action === "stop") {
-                    if (tickId) clearInterval(tickId);
-                    tickId = null;
+                    clearTimers();
                 }
             };
         `], { type: "application/javascript" });
@@ -491,7 +513,7 @@ function getPomoWorker() {
         const worker = new Worker(workerUrl);
 
         worker.onmessage = function(e) {
-            if (e.data && e.data.type === "tick") {
+            if (e.data && (e.data.type === "tick" || e.data.type === "warning" || e.data.type === "complete")) {
                 if (PomodoroTimer.isRunning) {
                     syncPomoTimer();
                 }
@@ -510,7 +532,17 @@ function startWorkerTicker() {
     const worker = getPomoWorker();
     if (worker) {
         try {
-            worker.postMessage({ action: "start" });
+            const warningAt = (PomodoroTimer.mode === "work" &&
+                PomodoroTimer.totalSeconds > 300 &&
+                !PomodoroTimer.hasFiredFiveMinWarning &&
+                typeof PomodoroTimer.targetEndTime === "number")
+                ? (PomodoroTimer.targetEndTime - 300000)
+                : null;
+            worker.postMessage({
+                action: "start",
+                targetEndTime: PomodoroTimer.targetEndTime,
+                warningAt: warningAt
+            });
         } catch (e) {}
     }
 }
@@ -556,8 +588,7 @@ function startPomoTimer() {
 
     stopTitleBlinking();
 
-    // 4. Start background anti-throttling defenses
-    startAudioKeepalive();
+    // 4. Start background Web Worker ticker
     startWorkerTicker();
 
     // 5. Main thread interval fallback (1 second tick for minimal CPU)
@@ -632,9 +663,8 @@ function pausePomoTimer() {
         PomodoroTimer.intervalId = null;
     }
 
-    // Stop background defenses
+    // Stop background ticker
     stopWorkerTicker();
-    stopAudioKeepalive();
     stopTitleBlinking();
 
     restoreDocumentTitle();
