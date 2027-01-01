@@ -131,7 +131,8 @@ class ScoringEngine {
         if (!log) return 0;
 
         const isDirty = Boolean(log._dirty ||
-            (log._dirtyTasks && Object.keys(log._dirtyTasks).length > 0));
+            (log._dirtyTasks && Object.keys(log._dirtyTasks).length > 0) ||
+            (log._dirtyExtras || log._dirtyExtrasTimestamp));
 
         const todayStr = typeof getLocalTodayString === "function" ? getLocalTodayString() : new Date().toISOString().slice(0, 10);
         const isHistorical = dateStr < todayStr;

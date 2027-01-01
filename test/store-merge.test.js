@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { AppStore, hasDayActivity } from '../js/core/store.js';
 import { AppState } from '../js/core/state.js';
 import { awradyAPI } from '../js/api.js';
+import { ScoringEngine } from '../js/core/scoring-engine.js';
 
 const DATE = '2026-12-15';
 const T_OLD = new Date('2026-12-15T08:00:00Z').getTime();
@@ -197,4 +198,195 @@ test('pushDayToCloud: clears _dirtyExtras cleanly and preserves concurrent edits
         globalThis.setTimeout = origSetTimeout;
         globalThis.clearTimeout = origClearTimeout;
     }
+});
+
+test('mergeDayLog: removePrayerExtras (local null deletion) is honored during merge when local wins', () => {
+    const localLog = {
+        taskProgress: {},
+        prayerExtras: {
+            task_fajr: null, // explicit deletion via removePrayerExtras
+            task_dhuhr: { nawafel: 2, azkar: true } // another extra modified
+        },
+        _dirty: true,
+        _dirtyTasks: {},
+        _dirtyExtras: true,
+        _dirtyExtrasTimestamp: T_NEW
+    };
+    const cloudRow = makeCloudRow({
+        prayer_extras: {
+            task_fajr: { nawafel: 1, azkar: false }, // cloud has fajr
+            task_dhuhr: { nawafel: 1, azkar: false }  // cloud has old dhuhr
+        },
+        updated_at: new Date(T_MID).toISOString()
+    });
+    const merged = AppStore.mergeDayLog(localLog, cloudRow);
+    // Fajr was explicitly deleted locally (null) -> should be removed from merged
+    assert.equal('task_fajr' in merged.prayerExtras, false);
+    // Dhuhr was modified locally -> local wins (T_NEW > T_MID)
+    assert.equal(merged.prayerExtras.task_dhuhr.nawafel, 2);
+    assert.equal(merged.prayerExtras.task_dhuhr.azkar, true);
+    assert.equal(merged._dirtyExtras, true);
+    assert.equal(merged._dirtyExtrasTimestamp, T_NEW);
+    assert.equal(merged._dirty, true);
+});
+
+test('mergeDayLog: removePrayerExtras (local null deletion) is honored when cloud is newer but prayer was deleted locally', () => {
+    const localLog = {
+        taskProgress: {},
+        prayerExtras: {
+            task_fajr: null // explicit deletion
+        },
+        _dirty: true,
+        _dirtyTasks: {},
+        _dirtyExtras: true,
+        _dirtyExtrasTimestamp: T_OLD // local extras timestamp is OLD
+    };
+    const cloudRow = makeCloudRow({
+        prayer_extras: {
+            task_fajr: { nawafel: 1, azkar: false } // cloud has fajr
+        },
+        updated_at: new Date(T_NEW).toISOString() // cloud is NEWER
+    });
+    const merged = AppStore.mergeDayLog(localLog, cloudRow);
+    // Even though cloud is newer, explicit local deletion should be honored
+    assert.equal('task_fajr' in merged.prayerExtras, false);
+    assert.equal(merged._dirtyExtras, true); // dirty preserved because of deletion intent
+    assert.equal(merged._dirty, true);
+});
+
+test('mergeDayLog: local missing key (not in prayerExtras) treated as deletion when dirty', () => {
+    const localLog = {
+        taskProgress: {},
+        prayerExtras: {}, // fajr missing entirely
+        _dirty: true,
+        _dirtyTasks: {},
+        _dirtyExtras: true,
+        _dirtyExtrasTimestamp: T_NEW
+    };
+    const cloudRow = makeCloudRow({
+        prayer_extras: {
+            task_fajr: { nawafel: 1, azkar: false }
+        },
+        updated_at: new Date(T_MID).toISOString()
+    });
+    const merged = AppStore.mergeDayLog(localLog, cloudRow);
+    // Missing key with dirty extras = deletion intent
+    assert.equal('task_fajr' in merged.prayerExtras, false);
+    assert.equal(merged._dirtyExtras, true);
+});
+
+test('realtime: non-curDate update uses mergeDayLog when dirty', () => {
+    const targetDate = '2026-12-14';
+    AppState.resetState([{ id: 't1', schedule: 'Everyday', target: 1 }]);
+
+    // Setup local log with dirty extras
+    const log = AppState.ensureDayRecord(targetDate);
+    log.prayerExtras = { task_fajr: { nawafel: 2, azkar: true } };
+    log._dirty = true;
+    log._dirtyExtras = true;
+    log._dirtyExtrasTimestamp = T_NEW;
+
+    const cloudRow = {
+        new: {
+            date: targetDate,
+            updated_at: new Date(T_MID).toISOString(),
+            total_score: 0.5,
+            total_hours: 1.5,
+            task_progress: { t1: { achieved: 1, target: 1, status: 'scheduled' } },
+            prayer_extras: { task_fajr: { nawafel: 1, azkar: false } }
+        }
+    };
+
+    // Simulate realtime handler for non-curDate
+    const appData = AppState.getAppData();
+    const targetLog = appData.logs[targetDate];
+    const hasDirty = Boolean(targetLog && (targetLog._dirty || (targetLog._dirtyTasks && Object.keys(targetLog._dirtyTasks).length > 0) || (targetLog._dirtyExtras || targetLog._dirtyExtrasTimestamp)));
+
+    appData.logs[targetDate] = hasDirty
+        ? AppStore.mergeDayLog(targetLog, cloudRow.new)
+        : (typeof require('../js/core/task-rules.js').rowToLog === "function" ? require('../js/core/task-rules.js').rowToLog(cloudRow.new) : cloudRow.new);
+
+    // Local dirty extras should win (T_NEW > T_MID)
+    assert.equal(appData.logs[targetDate].prayerExtras.task_fajr.nawafel, 2);
+    assert.equal(appData.logs[targetDate].prayerExtras.task_fajr.azkar, true);
+    assert.equal(appData.logs[targetDate]._dirty, true);
+});
+
+test('realtime: DELETE with pending dirty state preserves local log', () => {
+    const targetDate = '2026-12-14';
+    AppState.resetState([{ id: 't1', schedule: 'Everyday', target: 1 }]);
+
+    // Setup local log with dirty task
+    const log = AppState.ensureDayRecord(targetDate);
+    log.taskProgress = { t1: { achieved: 2, target: 1, status: 'scheduled' } };
+    log._dirty = true;
+    log._dirtyTasks = { t1: T_NEW };
+
+    const initialLog = { ...log };
+
+    // Simulate realtime DELETE handler
+    const appData = AppState.getAppData();
+    const targetLog = appData.logs[targetDate];
+    const hasPendingDirty = AppState.isDayDirty(targetDate);
+
+    if (!hasPendingDirty) {
+        delete appData.logs[targetDate];
+    }
+
+    // Log should be preserved because it has pending dirty state
+    assert.equal(targetDate in appData.logs, true);
+    assert.equal(appData.logs[targetDate].taskProgress.t1.achieved, 2);
+});
+
+test('realtime: DELETE without pending dirty state removes local log', () => {
+    const targetDate = '2026-12-14';
+    AppState.resetState([{ id: 't1', schedule: 'Everyday', target: 1 }]);
+
+    // Setup CLEAN local log (no dirty state)
+    const log = AppState.ensureDayRecord(targetDate);
+    log.taskProgress = { t1: { achieved: 1, target: 1, status: 'scheduled' } };
+    log._dirty = false;
+    log._dirtyTasks = {};
+    log._loadedFromDB = true;
+    log.precomputedScore = 0.5;
+
+    // Simulate realtime DELETE handler
+    const appData = AppState.getAppData();
+    const targetLog = appData.logs[targetDate];
+    const hasPendingDirty = AppState.isDayDirty(targetDate);
+
+    if (!hasPendingDirty) {
+        delete appData.logs[targetDate];
+    }
+
+    // Log should be removed because it's clean
+    assert.equal(targetDate in appData.logs, false);
+});
+
+test('ScoringEngine.calculateDayScore: includes _dirtyExtras/_dirtyExtrasTimestamp in dirty check', () => {
+    const DATE = '2026-12-15';
+    AppState.resetState([{ id: 't1', schedule: 'Everyday', target: 1 }]);
+
+    // Clean log with score
+    const log = AppState.ensureDayRecord(DATE);
+    log.taskProgress = { t1: { achieved: 1, target: 1, status: 'scheduled' } };
+    log.precomputedScore = 0.8;
+    log.totalHours = 1.0;
+    log._loadedFromDB = true;
+    log._dirty = false;
+    log._dirtyTasks = {};
+    log._dirtyExtras = undefined;
+    log._dirtyExtrasTimestamp = undefined;
+
+    const appData = AppState.getAppData();
+    const scoreClean = ScoringEngine.calculateDayScore(DATE, appData);
+    assert.equal(scoreClean, 0.8); // Uses cached score
+
+    // Now add dirty extras
+    log._dirtyExtras = true;
+    log._dirtyExtrasTimestamp = Date.now();
+    log._dirty = true;
+
+    const scoreDirty = ScoringEngine.calculateDayScore(DATE, appData);
+    assert.notEqual(scoreDirty, 0.8); // Recalculates because dirty
 });

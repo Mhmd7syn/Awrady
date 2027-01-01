@@ -253,17 +253,56 @@ export const AppStore = {
             remainingDirtyTasks[taskId] = rawDirtyTs;
         }
 
+        // Handle dirty prayer extras with per-prayer deletion tracking
+        // localLog.prayerExtras is authoritative when dirty; cloud wins only if strictly newer
         let mergedPrayerExtras = { ...(cloudLog.prayerExtras || {}) };
         let remainingDirtyExtras = false;
+        const localPrayerExtras = localLog.prayerExtras || {};
+        const cloudPrayerExtras = cloudLog.prayerExtras || {};
+
+        // Track which prayers were explicitly deleted locally (null/undefined in prayerExtras OR missing key when hasDirtyExtras)
+        // When hasDirtyExtras is true, any prayer in cloud that's NOT in localPrayerExtras means local deletion intent
+        const locallyDeletedPrayers = new Set();
+        if (hasDirtyExtras) {
+            // Any key in localLog.prayerExtras that's null/undefined means explicit deletion
+            for (const prayerId in localPrayerExtras) {
+                if (localPrayerExtras[prayerId] === null || localPrayerExtras[prayerId] === undefined) {
+                    locallyDeletedPrayers.add(prayerId);
+                }
+            }
+            // Also treat missing keys (present in cloud but not in local) as deletion intent
+            // when hasDirtyExtras is true (since localPrayerExtras was explicitly modified)
+            for (const prayerId in cloudPrayerExtras) {
+                if (!(prayerId in localPrayerExtras)) {
+                    locallyDeletedPrayers.add(prayerId);
+                }
+            }
+        }
+
         if (hasDirtyExtras) {
             if (cloudUpdatedAt > 0 && dirtyExtrasTs > 0 && cloudUpdatedAt > dirtyExtrasTs) {
                 // Cloud row is strictly newer than local extras mutation; keep cloud extras
-                remainingDirtyExtras = false;
+                // but still honor locally deleted prayers
+                for (const prayerId of locallyDeletedPrayers) {
+                    delete mergedPrayerExtras[prayerId];
+                }
+                remainingDirtyExtras = locallyDeletedPrayers.size > 0;
             } else {
-                mergedPrayerExtras = {
-                    ...(cloudLog.prayerExtras || {}),
-                    ...(localLog.prayerExtras || {})
-                };
+                // Local extras win: start from cloud, overlay local (including explicit null deletions)
+                // AND honor missing-key deletions (prayers in cloud but not in local when dirty)
+                mergedPrayerExtras = { ...(cloudLog.prayerExtras || {}) };
+                for (const prayerId in localPrayerExtras) {
+                    const localVal = localPrayerExtras[prayerId];
+                    if (localVal === null || localVal === undefined) {
+                        delete mergedPrayerExtras[prayerId];
+                    } else {
+                        mergedPrayerExtras[prayerId] = localVal;
+                    }
+                }
+                // Also honor locally deleted prayers (missing keys in local when dirty)
+                for (const prayerId of locallyDeletedPrayers) {
+                    delete mergedPrayerExtras[prayerId];
+                }
                 remainingDirtyExtras = true;
             }
         }
@@ -427,7 +466,10 @@ export const AppStore = {
             });
         } finally {
             _isSavingDay[dateStr] = false;
-            const stillDirty = Boolean(appData.logs?.[dateStr]?._dirty);
+            // Use AppState.isDayDirty for authoritative dirty check including _dirtyExtras/_dirtyTasks
+            const stillDirty = typeof AppState !== "undefined" && typeof AppState.isDayDirty === "function"
+                ? AppState.isDayDirty(dateStr)
+                : Boolean(appData.logs?.[dateStr]?._dirty);
             if (_queuedSaveDay[dateStr] || stillDirty) {
                 _queuedSaveDay[dateStr] = false;
                 if (_dbSaveTimers[dateStr]) clearTimeout(_dbSaveTimers[dateStr]);
@@ -645,7 +687,17 @@ export const AppStore = {
 
                         if (payload.eventType === "DELETE") {
                             if (appData.logs?.[targetDate]) {
-                                delete appData.logs[targetDate];
+                                // Check for pending dirty state before dropping remote DELETE
+                                const targetLog = appData.logs[targetDate];
+                                const hasPendingDirty = typeof AppState !== "undefined" && typeof AppState.isDayDirty === "function"
+                                    ? AppState.isDayDirty(targetDate)
+                                    : Boolean(targetLog._dirty || (targetLog._dirtyTasks && Object.keys(targetLog._dirtyTasks).length > 0) || (targetLog._dirtyExtras || targetLog._dirtyExtrasTimestamp));
+                                if (!hasPendingDirty) {
+                                    delete appData.logs[targetDate];
+                                    if (typeof ScoringEngine !== "undefined" && ScoringEngine.invalidateScoreCache) {
+                                        ScoringEngine.invalidateScoreCache(targetDate, appData);
+                                    }
+                                }
                                 if (targetDate === curDate) {
                                     if (typeof window !== "undefined" && typeof window.renderDailyView === "function") window.renderDailyView();
                                     if (typeof window !== "undefined" && typeof window.updateHeaderTodayScore === "function") window.updateHeaderTodayScore();
@@ -659,7 +711,7 @@ export const AppStore = {
                             if (!row) return;
                             if (!appData.logs) appData.logs = {};
                             const currentLog = appData.logs[curDate];
-                            const hasDirty = Boolean(currentLog && (currentLog._dirty || (currentLog._dirtyTasks && Object.keys(currentLog._dirtyTasks).length > 0)));
+                            const hasDirty = Boolean(currentLog && (currentLog._dirty || (currentLog._dirtyTasks && Object.keys(currentLog._dirtyTasks).length > 0) || (currentLog._dirtyExtras || currentLog._dirtyExtrasTimestamp)));
 
                             const rowUpdatedAt = row.updated_at ? new Date(row.updated_at).getTime() : 0;
                             if (!hasDirty && _lastSavedCloudTimestamp[curDate] && Math.abs(rowUpdatedAt - _lastSavedCloudTimestamp[curDate]) < 2000) {
@@ -670,12 +722,24 @@ export const AppStore = {
                                 ? this.mergeDayLog(currentLog, row)
                                 : (typeof rowToLog === "function" ? rowToLog(row) : row);
 
+                            if (typeof ScoringEngine !== "undefined" && ScoringEngine.invalidateScoreCache) {
+                                ScoringEngine.invalidateScoreCache(curDate, appData);
+                            }
+
                             if (typeof window !== "undefined" && typeof window.renderDailyView === "function") window.renderDailyView();
                             if (typeof window !== "undefined" && typeof window.updateHeaderTodayScore === "function") window.updateHeaderTodayScore();
                         } else if (payload.new) {
                             const row = payload.new;
                             if (appData.logs?.[targetDate]) {
-                                appData.logs[targetDate] = typeof rowToLog === "function" ? rowToLog(row) : row;
+                                const targetLog = appData.logs[targetDate];
+                                const hasDirty = Boolean(targetLog && (targetLog._dirty || (targetLog._dirtyTasks && Object.keys(targetLog._dirtyTasks).length > 0) || (targetLog._dirtyExtras || targetLog._dirtyExtrasTimestamp)));
+                                appData.logs[targetDate] = hasDirty
+                                    ? this.mergeDayLog(targetLog, row)
+                                    : (typeof rowToLog === "function" ? rowToLog(row) : row);
+
+                                if (typeof ScoringEngine !== "undefined" && ScoringEngine.invalidateScoreCache) {
+                                    ScoringEngine.invalidateScoreCache(targetDate, appData);
+                                }
                             }
                         }
                     } else if (table === tblTasks) {
