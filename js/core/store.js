@@ -30,7 +30,8 @@ const _dbSaveTimers = {};
  */
 export function hasDayActivity(log) {
     if (!log) return false;
-    const hasDirty = Boolean(log._dirty || (log._dirtyTasks && Object.keys(log._dirtyTasks).length > 0));
+    const hasDirtyExtras = Boolean(log._dirtyExtras || log._dirtyExtrasTimestamp);
+    const hasDirty = Boolean(log._dirty || (log._dirtyTasks && Object.keys(log._dirtyTasks).length > 0) || hasDirtyExtras);
     if (hasDirty) return true;
     const hasProgress = Boolean(log.taskProgress && Object.values(log.taskProgress).some(p => 
         (Number(p?.achieved) || 0) > 0 || p?.status === "disabled" || p?.status === "bonus" || p?._explicit
@@ -192,14 +193,16 @@ export const AppStore = {
     },
 
     /**
-     * Merges cloud daily_progress row with local log, protecting locally dirty tasks
+     * Merges cloud daily_progress row with local log, protecting locally dirty tasks and extras
+     * using updated_at and per-mutation timestamps.
      */
     mergeDayLog(localLog, cloudRow) {
         const cloudLog = typeof rowToLog === "function" ? rowToLog(cloudRow) : cloudRow;
         if (!localLog) return cloudLog;
 
         const dirtyTasks = localLog._dirtyTasks || {};
-        const isDirty = Boolean(localLog._dirty || Object.keys(dirtyTasks).length > 0);
+        const hasDirtyExtras = Boolean(localLog._dirtyExtras || localLog._dirtyExtrasTimestamp);
+        const isDirty = Boolean(localLog._dirty || Object.keys(dirtyTasks).length > 0 || hasDirtyExtras);
 
         // If local log has no unsaved dirty modifications, cloud record is authoritative
         if (!isDirty) {
@@ -209,24 +212,102 @@ export const AppStore = {
             };
         }
 
-        // When locally dirty: Cloud is base, overlay ONLY pending dirty modifications
+        const cloudUpdatedAt = Number(
+            cloudLog.updatedAt || (cloudRow?.updated_at ? new Date(cloudRow.updated_at).getTime() : 0)
+        ) || 0;
+        const localUpdatedAt = Number(
+            localLog.updatedAt || (localLog.updated_at ? new Date(localLog.updated_at).getTime() : 0)
+        ) || 0;
+        const dirtyExtrasTs = Number(
+            localLog._dirtyExtrasTimestamp || (typeof localLog._dirtyExtras === "number" ? localLog._dirtyExtras : localUpdatedAt)
+        ) || 0;
+
+        // When locally dirty: Cloud is base, overlay ONLY pending dirty modifications that are not stale
         const mergedTaskProgress = { ...(cloudLog.taskProgress || {}) };
         const remainingDirtyTasks = {};
 
         for (const taskId in dirtyTasks) {
-            if (!dirtyTasks[taskId]) continue;
-            if (localLog.taskProgress && localLog.taskProgress[taskId]) {
-                mergedTaskProgress[taskId] = localLog.taskProgress[taskId];
-                remainingDirtyTasks[taskId] = dirtyTasks[taskId];
+            const rawDirtyTs = dirtyTasks[taskId];
+            if (!rawDirtyTs) continue;
+            const dirtyTs = typeof rawDirtyTs === "number" ? rawDirtyTs : localUpdatedAt;
+
+            // If cloud row is strictly newer than the local dirty mutation, cloud wins
+            if (cloudUpdatedAt > 0 && dirtyTs > 0 && cloudUpdatedAt > dirtyTs) {
+                continue;
+            }
+
+            if (
+                localLog.taskProgress &&
+                Object.prototype.hasOwnProperty.call(localLog.taskProgress, taskId) &&
+                localLog.taskProgress[taskId] !== undefined
+            ) {
+                if (localLog.taskProgress[taskId] === null) {
+                    delete mergedTaskProgress[taskId];
+                } else {
+                    mergedTaskProgress[taskId] = localLog.taskProgress[taskId];
+                }
+            } else {
+                // Local deletion/reset while dirty: remove from merged progress and keep dirty intent
+                delete mergedTaskProgress[taskId];
+            }
+            remainingDirtyTasks[taskId] = rawDirtyTs;
+        }
+
+        // Handle dirty prayer extras with per-prayer deletion tracking
+        // localLog.prayerExtras is authoritative when dirty; cloud wins only if strictly newer
+        let mergedPrayerExtras = { ...(cloudLog.prayerExtras || {}) };
+        let remainingDirtyExtras = false;
+        const localPrayerExtras = localLog.prayerExtras || {};
+        const cloudPrayerExtras = cloudLog.prayerExtras || {};
+
+        // Track which prayers were explicitly deleted locally (null/undefined in prayerExtras OR missing key when hasDirtyExtras)
+        // When hasDirtyExtras is true, any prayer in cloud that's NOT in localPrayerExtras means local deletion intent
+        const locallyDeletedPrayers = new Set();
+        if (hasDirtyExtras) {
+            // Any key in localLog.prayerExtras that's null/undefined means explicit deletion
+            for (const prayerId in localPrayerExtras) {
+                if (localPrayerExtras[prayerId] === null || localPrayerExtras[prayerId] === undefined) {
+                    locallyDeletedPrayers.add(prayerId);
+                }
+            }
+            // Also treat missing keys (present in cloud but not in local) as deletion intent
+            // when hasDirtyExtras is true (since localPrayerExtras was explicitly modified)
+            for (const prayerId in cloudPrayerExtras) {
+                if (!(prayerId in localPrayerExtras)) {
+                    locallyDeletedPrayers.add(prayerId);
+                }
             }
         }
 
-        const mergedPrayerExtras = {
-            ...(cloudLog.prayerExtras || {}),
-            ...(localLog._dirtyExtras ? (localLog.prayerExtras || {}) : {})
-        };
+        if (hasDirtyExtras) {
+            if (cloudUpdatedAt > 0 && dirtyExtrasTs > 0 && cloudUpdatedAt > dirtyExtrasTs) {
+                // Cloud row is strictly newer than local extras mutation; keep cloud extras
+                // but still honor locally deleted prayers
+                for (const prayerId of locallyDeletedPrayers) {
+                    delete mergedPrayerExtras[prayerId];
+                }
+                remainingDirtyExtras = locallyDeletedPrayers.size > 0;
+            } else {
+                // Local extras win: start from cloud, overlay local (including explicit null deletions)
+                // AND honor missing-key deletions (prayers in cloud but not in local when dirty)
+                mergedPrayerExtras = { ...(cloudLog.prayerExtras || {}) };
+                for (const prayerId in localPrayerExtras) {
+                    const localVal = localPrayerExtras[prayerId];
+                    if (localVal === null || localVal === undefined) {
+                        delete mergedPrayerExtras[prayerId];
+                    } else {
+                        mergedPrayerExtras[prayerId] = localVal;
+                    }
+                }
+                // Also honor locally deleted prayers (missing keys in local when dirty)
+                for (const prayerId of locallyDeletedPrayers) {
+                    delete mergedPrayerExtras[prayerId];
+                }
+                remainingDirtyExtras = true;
+            }
+        }
 
-        const isStillDirty = Object.keys(remainingDirtyTasks).length > 0;
+        const isStillDirty = Object.keys(remainingDirtyTasks).length > 0 || remainingDirtyExtras;
 
         const mergedLog = {
             ...cloudLog,
@@ -236,6 +317,16 @@ export const AppStore = {
             _dirtyTasks: remainingDirtyTasks,
             _loadedFromDB: true
         };
+
+        if (remainingDirtyExtras) {
+            mergedLog._dirtyExtras = localLog._dirtyExtras || true;
+            if (dirtyExtrasTs > 0) {
+                mergedLog._dirtyExtrasTimestamp = dirtyExtrasTs;
+            }
+        } else {
+            delete mergedLog._dirtyExtras;
+            delete mergedLog._dirtyExtrasTimestamp;
+        }
 
         if (isStillDirty) {
             delete mergedLog.precomputedScore;
@@ -268,6 +359,10 @@ export const AppStore = {
 
             const saveStartTime = Date.now();
             const snapshottedDirtyTasks = { ...(log._dirtyTasks || {}) };
+            const snapshottedDirtyExtras = Boolean(log._dirtyExtras || log._dirtyExtrasTimestamp);
+            const snapshottedDirtyExtrasTs = Number(
+                log._dirtyExtrasTimestamp || (typeof log._dirtyExtras === "number" ? log._dirtyExtras : 0)
+            ) || saveStartTime;
 
             const prayerExtras = { ...(log.prayerExtras || {}) };
             delete prayerExtras._meta;
@@ -322,8 +417,18 @@ export const AppStore = {
                         }
                     }
                 }
+                if (snapshottedDirtyExtras && (currentLog._dirtyExtras || currentLog._dirtyExtrasTimestamp)) {
+                    const currentExtrasTs = Number(
+                        currentLog._dirtyExtrasTimestamp || (typeof currentLog._dirtyExtras === "number" ? currentLog._dirtyExtras : 0)
+                    ) || 0;
+                    if (currentExtrasTs <= snapshottedDirtyExtrasTs) {
+                        delete currentLog._dirtyExtras;
+                        delete currentLog._dirtyExtrasTimestamp;
+                    }
+                }
                 const hasRemainingDirtyTasks = currentLog._dirtyTasks && Object.keys(currentLog._dirtyTasks).length > 0;
-                currentLog._dirty = hasRemainingDirtyTasks;
+                const hasRemainingDirtyExtras = Boolean(currentLog._dirtyExtras || currentLog._dirtyExtrasTimestamp);
+                currentLog._dirty = hasRemainingDirtyTasks || hasRemainingDirtyExtras;
 
                 if (!currentLog.taskProgress) currentLog.taskProgress = {};
                 for (const tid in taskProgress) {
@@ -361,7 +466,10 @@ export const AppStore = {
             });
         } finally {
             _isSavingDay[dateStr] = false;
-            const stillDirty = Boolean(appData.logs?.[dateStr]?._dirty);
+            // Use AppState.isDayDirty for authoritative dirty check including _dirtyExtras/_dirtyTasks
+            const stillDirty = typeof AppState !== "undefined" && typeof AppState.isDayDirty === "function"
+                ? AppState.isDayDirty(dateStr)
+                : Boolean(appData.logs?.[dateStr]?._dirty);
             if (_queuedSaveDay[dateStr] || stillDirty) {
                 _queuedSaveDay[dateStr] = false;
                 if (_dbSaveTimers[dateStr]) clearTimeout(_dbSaveTimers[dateStr]);
@@ -382,7 +490,10 @@ export const AppStore = {
         if (!awradyAPI?.client || !navigator.onLine || !appData.logs) return;
         const dirtyDates = Object.keys(appData.logs).filter(d => {
             const log = appData.logs[d];
-            return Boolean(log && (log._dirty || (log._dirtyTasks && Object.keys(log._dirtyTasks).length > 0)));
+            if (!log) return false;
+            const hasDirtyTasks = Boolean(log._dirtyTasks && Object.keys(log._dirtyTasks).length > 0);
+            const hasDirtyExtras = Boolean(log._dirtyExtras || log._dirtyExtrasTimestamp);
+            return Boolean(log._dirty || hasDirtyTasks || hasDirtyExtras);
         });
         for (const d of dirtyDates) {
             await this.pushDayToCloud(d);
@@ -576,7 +687,17 @@ export const AppStore = {
 
                         if (payload.eventType === "DELETE") {
                             if (appData.logs?.[targetDate]) {
-                                delete appData.logs[targetDate];
+                                // Check for pending dirty state before dropping remote DELETE
+                                const targetLog = appData.logs[targetDate];
+                                const hasPendingDirty = typeof AppState !== "undefined" && typeof AppState.isDayDirty === "function"
+                                    ? AppState.isDayDirty(targetDate)
+                                    : Boolean(targetLog._dirty || (targetLog._dirtyTasks && Object.keys(targetLog._dirtyTasks).length > 0) || (targetLog._dirtyExtras || targetLog._dirtyExtrasTimestamp));
+                                if (!hasPendingDirty) {
+                                    delete appData.logs[targetDate];
+                                    if (typeof ScoringEngine !== "undefined" && ScoringEngine.invalidateScoreCache) {
+                                        ScoringEngine.invalidateScoreCache(targetDate, appData);
+                                    }
+                                }
                                 if (targetDate === curDate) {
                                     if (typeof window !== "undefined" && typeof window.renderDailyView === "function") window.renderDailyView();
                                     if (typeof window !== "undefined" && typeof window.updateHeaderTodayScore === "function") window.updateHeaderTodayScore();
@@ -590,7 +711,7 @@ export const AppStore = {
                             if (!row) return;
                             if (!appData.logs) appData.logs = {};
                             const currentLog = appData.logs[curDate];
-                            const hasDirty = Boolean(currentLog && (currentLog._dirty || (currentLog._dirtyTasks && Object.keys(currentLog._dirtyTasks).length > 0)));
+                            const hasDirty = Boolean(currentLog && (currentLog._dirty || (currentLog._dirtyTasks && Object.keys(currentLog._dirtyTasks).length > 0) || (currentLog._dirtyExtras || currentLog._dirtyExtrasTimestamp)));
 
                             const rowUpdatedAt = row.updated_at ? new Date(row.updated_at).getTime() : 0;
                             if (!hasDirty && _lastSavedCloudTimestamp[curDate] && Math.abs(rowUpdatedAt - _lastSavedCloudTimestamp[curDate]) < 2000) {
@@ -601,12 +722,24 @@ export const AppStore = {
                                 ? this.mergeDayLog(currentLog, row)
                                 : (typeof rowToLog === "function" ? rowToLog(row) : row);
 
+                            if (typeof ScoringEngine !== "undefined" && ScoringEngine.invalidateScoreCache) {
+                                ScoringEngine.invalidateScoreCache(curDate, appData);
+                            }
+
                             if (typeof window !== "undefined" && typeof window.renderDailyView === "function") window.renderDailyView();
                             if (typeof window !== "undefined" && typeof window.updateHeaderTodayScore === "function") window.updateHeaderTodayScore();
                         } else if (payload.new) {
                             const row = payload.new;
                             if (appData.logs?.[targetDate]) {
-                                appData.logs[targetDate] = typeof rowToLog === "function" ? rowToLog(row) : row;
+                                const targetLog = appData.logs[targetDate];
+                                const hasDirty = Boolean(targetLog && (targetLog._dirty || (targetLog._dirtyTasks && Object.keys(targetLog._dirtyTasks).length > 0) || (targetLog._dirtyExtras || targetLog._dirtyExtrasTimestamp)));
+                                appData.logs[targetDate] = hasDirty
+                                    ? this.mergeDayLog(targetLog, row)
+                                    : (typeof rowToLog === "function" ? rowToLog(row) : row);
+
+                                if (typeof ScoringEngine !== "undefined" && ScoringEngine.invalidateScoreCache) {
+                                    ScoringEngine.invalidateScoreCache(targetDate, appData);
+                                }
                             }
                         }
                     } else if (table === tblTasks) {
